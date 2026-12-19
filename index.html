@@ -687,6 +687,34 @@ function parseBoxScoreText(text){
   const score=(ptsCheck===pts?0:1000)+(nameMatch?dist:m.index/10000);
   if(!best||score<best.score)best={score,dist,row:{min,pts,reb,ast,stl,blk,tov,fg:`${fgm}-${fga}`,tp:`${tpm}-${tpa}`,ft:`${ftm}-${fta}`,pf:fls}};
  }
+ // Date (Simcast shows it at the top, e.g. October 25th, 2027)
+ const dateMatch=clean.match(/(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})/i);
+ if(dateMatch){
+  const monthName=MONTH_NAMES[MONTH_LOOKUP[dateMatch[1].toLowerCase()]];
+  if(monthName)result.date=`${monthName} ${Number(dateMatch[2])}, ${dateMatch[3]}`;
+ }
+ // Simcast headline score, e.g. "destroy the Pacers 130-110" after mentioning the Nets:
+ // the first team named before the score pair gets the first number.
+ const pairMatch=clean.match(/\b(\d{2,3})\s*-\s*(\d{2,3})\b(?![\s\S]{0,10}[-/]\s*\d)/);
+ if(result.opponent){
+  const nick=result.opponent.split(' ').slice(-1)[0];
+  const pairRe=new RegExp('\\b(\\d{2,3})\\s*-\\s*(\\d{2,3})\\b','g');let pm;
+  while((pm=pairRe.exec(clean))){
+   const a=Number(pm[1]),b=Number(pm[2]);
+   if(a<70||a>220||b<70||b>220)continue;
+   const before=clean.slice(Math.max(0,pm.index-160),pm.index).toLowerCase();
+   const netsIdx=before.indexOf('nets');
+   const oppIdx=before.indexOf(nick.toLowerCase());
+   if(netsIdx<0&&oppIdx<0)continue;
+   // Recap headlines name the winner first (or the loser with fall/lose),
+   // and the bigger number is the winner's score.
+   let netsWon=netsIdx>=0&&(oppIdx<0||netsIdx<oppIdx);
+   if(/\b(fall|falls|fell|lose|loses|lost|drop|drops|dropped)\b/.test(before)&&!/drops \d/.test(before))netsWon=!netsWon;
+   result.teamScore=netsWon?Math.max(a,b):Math.min(a,b);
+   result.oppScore=netsWon?Math.min(a,b):Math.max(a,b);
+   break;
+  }
+ }
  if(best&&nameMatch&&best.dist<600)result.row=best.row;
  else if(best&&best.score<1000){result.row=best.row;result.rowGuessed=true;}
  return result;
@@ -746,6 +774,15 @@ async function scanBoxScorePhoto(file){
   set('fg',parsed.row.fg,'FG');set('tp',parsed.row.tp,'3PT');set('ft',parsed.row.ft,'FT');
  }
  set('opponent',parsed.opponent,'opponent');
+ set('date',parsed.date,'date');
+ if(parsed.date){
+  const pd=parseDateValue(parsed.date);
+  if(pd){
+   const startYear=pd.mo>=6?pd.y:pd.y-1;
+   const seasonLabel=`${startYear}-${String((startYear+1)%100).padStart(2,'0')} (S${startYear-2026})`;
+   if([...form.elements.season.options].some(o=>o.value===seasonLabel))set('season',seasonLabel,'season');
+  }
+ }
  set('teamScore',parsed.teamScore,'team score');set('oppScore',parsed.oppScore,'opponent score');
  if(parsed.teamScore!=null&&parsed.oppScore!=null)set('result',parsed.teamScore>parsed.oppScore?'W':'L','result');
  if(editing.games==null){
@@ -754,7 +791,7 @@ async function scanBoxScorePhoto(file){
   set('game',nextGame,'game #');
  }
  if(filled.length){
-  status.textContent=`Filled in: ${filled.join(', ')}.${parsed.rowGuessed?' I could not read your name, so double-check those stats are yours.':''} Check the numbers, add the date, then Save Game.`;
+  status.textContent=`Filled in: ${filled.join(', ')}.${parsed.rowGuessed?' I could not read your name, so double-check those stats are yours.':''} Check the numbers, then Save Game.`;
   form.scrollIntoView({behavior:'smooth',block:'start'});
  }else{
   status.textContent='Could not read that photo. Try a straighter, closer picture of the box score with less glare.';
