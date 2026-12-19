@@ -220,11 +220,11 @@ dialog.game-modal{max-width:min(560px,calc(100% - 24px));max-height:94dvh}
 .playoff-summary p{font-size:14px;color:#fff;font-weight:700;white-space:nowrap;letter-spacing:0}
 
 /* Career records on Stats page */
-.record-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+.record-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px;margin:16px 0}
 .record-card{background:var(--panel);border:1px solid #30363b;border-radius:16px;padding:14px 16px}
 .record-card .record-label{color:#aeb4ba;font-size:12px;letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px}
 .record-card .record-value{font-size:28px;font-weight:800}
-@media(max-width:620px){.record-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.record-card{padding:11px 12px}.record-card .record-value{font-size:23px}}
+@media(max-width:620px){.record-grid{gap:9px 10px}.record-card{padding:11px 12px}.record-card .record-value{font-size:23px}}
 .result-w{color:#35d461;font-weight:800}
 .result-l{color:#ff4d4d;font-weight:800}
 .milestone-highlight{outline:2px solid #fff;outline-offset:2px;background:#24282c!important}
@@ -272,7 +272,7 @@ dialog.game-modal{max-width:min(560px,calc(100% - 24px));max-height:94dvh}
 <section id="gamelog" class="hidden">
  <div class="section-head"><h2>Game Log</h2><span class="small" id="gameCount">0 games recorded</span><button class="secondary" type="button" id="clearSeriesFilter" onclick="gameLogSeriesFilter=null;renderGames()" style="display:none">Show All Games</button></div>
  <div class="panel">
-  <h3>Add a Game</h3>
+  <h3 id="gameFormTitle">Add a Game</h3>
   <form id="gameForm">
    <div class="form-grid">
     <label>Date<input name="date" type="text"  placeholder="" autocomplete="off"></label>
@@ -295,7 +295,7 @@ dialog.game-modal{max-width:min(560px,calc(100% - 24px));max-height:94dvh}
     <label>3PT<input name="tp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <label>FT<input name="ft" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
    </div>
-   <div class="form-actions"><button class="action" type="submit">Save Game</button><button class="secondary" type="button" id="refillLastGame">Refill Last Game</button><button class="secondary" type="reset">Clear Form</button></div>
+   <div class="form-actions"><button class="action" type="submit" id="gameSubmit">Save Game</button><button class="secondary" type="button" id="cancelEditGame" style="display:none">Cancel Edit</button><button class="secondary" type="button" id="refillLastGame">Refill Last Game</button><button class="secondary" type="reset">Clear Form</button></div>
   </form>
  </div>
  <div class="panel"><h3 style="margin-top:0">Box Score</h3><div class="table-wrap"><table><thead><tr><th>Season</th><th>Game #</th><th>Date</th><th>Game Type</th><th>Opponent</th><th>Score</th><th>W/L</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TOV</th><th>PF</th><th>FG M-A<br>FG%</th><th>3PT M-A<br>3PT%</th><th>FT M-A<br>FT%</th><th></th></tr></thead><tbody id="gameRows"></tbody></table></div><div class="toolbar" style="margin-top:16px"><button class="secondary" id="exportData">Export Backup</button><label class="secondary" style="display:inline-flex;align-items:center;gap:8px">Import Backup<input id="importData" type="file" accept="application/json" style="max-width:180px;padding:0;border:0"></label></div></div>
@@ -309,19 +309,19 @@ dialog.game-modal{max-width:min(560px,calc(100% - 24px));max-height:94dvh}
  <div class="section-head"><h2>Awards</h2><select id="awardsSeasonFilter" aria-label="Filter awards by season"><option value="All">All Seasons</option></select></div>
  <div class="panel"><form id="awardForm"><div class="form-grid">
   <label>Season<select name="season" required><option value="2027-28 (S1)">2027-28 (S1)</option><option value="2028-29 (S2)">2028-29 (S2)</option><option value="2029-30 (S3)">2029-30 (S3)</option><option value="2030-31 (S4)">2030-31 (S4)</option><option value="2031-32 (S5)">2031-32 (S5)</option><option value="2032-33 (S6)">2032-33 (S6)</option><option value="2033-34 (S7)">2033-34 (S7)</option><option value="2034-35 (S8)">2034-35 (S8)</option><option value="2035-36 (S9)">2035-36 (S9)</option><option value="2036-37 (S10)">2036-37 (S10)</option><option value="2037-38 (S11)">2037-38 (S11)</option><option value="2038-39 (S12)">2038-39 (S12)</option><option value="2039-40 (S13)">2039-40 (S13)</option><option value="2040-41 (S14)">2040-41 (S14)</option><option value="2041-42 (S15)">2041-42 (S15)</option><option value="2042-43 (S16)">2042-43 (S16)</option><option value="2043-44 (S17)">2043-44 (S17)</option><option value="2044-45 (S18)">2044-45 (S18)</option><option value="2045-46 (S19)">2045-46 (S19)</option><option value="2046-47 (S20)">2046-47 (S20)</option><option value="2047-48 (S21)">2047-48 (S21)</option><option value="2048-49 (S22)">2048-49 (S22)</option><option value="2049-50 (S23)">2049-50 (S23)</option><option value="2050-51 (S24)">2050-51 (S24)</option><option value="2051-52 (S25)">2051-52 (S25)</option></select></label><label>Award<select name="award" required><option value="" disabled selected>Select award</option><option>Eastern Conference Player of the Week</option><option>Eastern Conference Player of the Month</option><option>NBA Cup Champion</option><option>NBA Cup MVP</option><option>All-Star</option><option>All-Star MVP</option><option>Most Valuable Player</option><option>Defensive Player of the Year</option><option>Clutch Player of the Year</option><option>Scoring Title</option><option>Assist Leader</option><option>Steals Leader</option><option>All-NBA First</option><option>All-NBA Second</option><option>All-NBA Third</option><option>All-Defensive First</option><option>All-Defensive Second</option><option>Eastern Conference Finals MVP</option><option>Finals MVP</option><option>Gold Medal</option><option>Silver Medal</option><option>Bronze Medal</option></select></label><label>Details<input name="details"></label>
- </div><div class="form-actions"><button class="action">Add Award</button><button class="secondary" type="button" id="refillLastAward">Refill Last Award</button></div></form></div><div id="awardList" class="item-list"></div>
+ </div><div class="form-actions"><button class="action" id="awardSubmit">Add Award</button><button class="secondary" type="button" id="cancelEditAward" style="display:none">Cancel Edit</button><button class="secondary" type="button" id="refillLastAward">Refill Last Award</button></div></form></div><div id="awardList" class="item-list"></div>
 </section>
 <section id="milestones" class="hidden">
  <div class="section-head"><h2>Milestones &amp; Records</h2></div>
  <div class="panel"><form id="milestoneForm"><div class="form-grid">
-  <label>Milestone / Record<input name="achievement" required></label><label>Date<input name="date" required></label><label>Opponent<input name="opponent"></label>
- </div><div class="form-actions"><button class="action">Add Milestone</button><button class="secondary" type="button" id="refillLastMilestone">Refill Last Milestone</button></div></form></div><div id="milestoneList" class="item-list"></div>
+  <label>Milestone / Record<input name="achievement" required></label><label>Date<input name="date" required></label><label>Opponent<select name="opponent"><option value="" disabled selected>Select opponent</option><option>Philadelphia 76ers</option><option>Milwaukee Bucks</option><option>Chicago Bulls</option><option>Cleveland Cavaliers</option><option>Boston Celtics</option><option>LA Clippers</option><option>Memphis Grizzlies</option><option>Atlanta Hawks</option><option>Miami Heat</option><option>Charlotte Hornets</option><option>Utah Jazz</option><option>Sacramento Kings</option><option>New York Knicks</option><option>Los Angeles Lakers</option><option>Orlando Magic</option><option>Dallas Mavericks</option><option>Brooklyn Nets</option><option>Denver Nuggets</option><option>Indiana Pacers</option><option>New Orleans Pelicans</option><option>Detroit Pistons</option><option>Toronto Raptors</option><option>Houston Rockets</option><option>San Antonio Spurs</option><option>Phoenix Suns</option><option>Oklahoma City Thunder</option><option>Minnesota Timberwolves</option><option>Portland Trail Blazers</option><option>Golden State Warriors</option><option>Washington Wizards</option><option disabled>──────── All-Star Teams ────────</option><option>East All-Stars</option><option>West All-Stars</option><option disabled>──────── International Teams ────────</option><option>Australia</option><option>Brazil</option><option>Canada</option><option>France</option><option>Germany</option><option>Greece</option><option>Philippines</option><option>Puerto Rico</option><option>Slovenia</option><option>Spain</option><option>South Sudan</option><option>USA</option><option>World</option></select></label>
+ </div><div class="form-actions"><button class="action" id="milestoneSubmit">Add Milestone</button><button class="secondary" type="button" id="cancelEditMilestone" style="display:none">Cancel Edit</button><button class="secondary" type="button" id="refillLastMilestone">Refill Last Milestone</button></div></form></div><div id="milestoneList" class="item-list"></div>
 </section>
 <section id="playoffs" class="hidden">
  <div class="section-head"><h2>Playoff History</h2><select id="playoffSeasonFilter" aria-label="Select playoff season"></select></div>
  <div class="panel"><form id="playoffForm"><div class="form-grid">
   <label>Season<select name="season" required><option value="2027-28 (S1)">2027-28 (S1)</option><option value="2028-29 (S2)">2028-29 (S2)</option><option value="2029-30 (S3)">2029-30 (S3)</option><option value="2030-31 (S4)">2030-31 (S4)</option><option value="2031-32 (S5)">2031-32 (S5)</option><option value="2032-33 (S6)">2032-33 (S6)</option><option value="2033-34 (S7)">2033-34 (S7)</option><option value="2034-35 (S8)">2034-35 (S8)</option><option value="2035-36 (S9)">2035-36 (S9)</option><option value="2036-37 (S10)">2036-37 (S10)</option><option value="2037-38 (S11)">2037-38 (S11)</option><option value="2038-39 (S12)">2038-39 (S12)</option><option value="2039-40 (S13)">2039-40 (S13)</option><option value="2040-41 (S14)">2040-41 (S14)</option><option value="2041-42 (S15)">2041-42 (S15)</option><option value="2042-43 (S16)">2042-43 (S16)</option><option value="2043-44 (S17)">2043-44 (S17)</option><option value="2044-45 (S18)">2044-45 (S18)</option><option value="2045-46 (S19)">2045-46 (S19)</option><option value="2046-47 (S20)">2046-47 (S20)</option><option value="2047-48 (S21)">2047-48 (S21)</option><option value="2048-49 (S22)">2048-49 (S22)</option><option value="2049-50 (S23)">2049-50 (S23)</option><option value="2050-51 (S24)">2050-51 (S24)</option><option value="2051-52 (S25)">2051-52 (S25)</option></select></label><label>Round<select name="round" required><option>East First Round</option><option>East Semi Finals</option><option>East Conference Finals</option><option>NBA Finals</option><option>Olympic Games</option></select></label><label>Opponent<select name="opponent" required><option value="" disabled selected>Select opponent</option><option>Philadelphia 76ers</option><option>Milwaukee Bucks</option><option>Chicago Bulls</option><option>Cleveland Cavaliers</option><option>Boston Celtics</option><option>LA Clippers</option><option>Memphis Grizzlies</option><option>Atlanta Hawks</option><option>Miami Heat</option><option>Charlotte Hornets</option><option>Utah Jazz</option><option>Sacramento Kings</option><option>New York Knicks</option><option>Los Angeles Lakers</option><option>Orlando Magic</option><option>Dallas Mavericks</option><option>Brooklyn Nets</option><option>Denver Nuggets</option><option>Indiana Pacers</option><option>New Orleans Pelicans</option><option>Detroit Pistons</option><option>Toronto Raptors</option><option>Houston Rockets</option><option>San Antonio Spurs</option><option>Phoenix Suns</option><option>Oklahoma City Thunder</option><option>Minnesota Timberwolves</option><option>Portland Trail Blazers</option><option>Golden State Warriors</option><option>Washington Wizards</option><option disabled>──────── International Teams ────────</option><option>Australia</option><option>Brazil</option><option>Canada</option><option>France</option><option>Germany</option><option>Greece</option><option>Philippines</option><option>Puerto Rico</option><option>Slovenia</option><option>Spain</option><option>South Sudan</option><option>USA</option><option>World</option></select></label><label>Series Result<input name="result" required></label><label>Outcome<select name="outcome"><option>Advanced</option><option>Eliminated</option><option>Champion</option></select></label>
- </div><div class="form-actions"><button class="action">Save Series</button><button class="secondary" type="button" id="refillLastPlayoff">Refill Last Series</button></div></form></div><div id="playoffList" class="item-list"></div>
+ </div><div class="form-actions"><button class="action" id="playoffSubmit">Save Series</button><button class="secondary" type="button" id="cancelEditPlayoff" style="display:none">Cancel Edit</button><button class="secondary" type="button" id="refillLastPlayoff">Refill Last Series</button></div></form></div><div id="playoffList" class="item-list"></div>
 </section>
 <section id="search" class="hidden">
  <div class="section-head"><h2>Search Stats</h2></div>
@@ -384,7 +384,7 @@ function renderDashboard(){
 }
 function renderGames(){
  const rows=document.getElementById('gameRows');const visible=data.games.map((g,i)=>({g,i})).reverse().filter(({g})=>!gameLogSeriesFilter||(String(g.season)===gameLogSeriesFilter.season&&String(g.gameType||g.phase||'')===gameLogSeriesFilter.round&&String(g.opponent||'')===gameLogSeriesFilter.opponent));document.getElementById('gameCount').textContent=visible.length+' games recorded'+(gameLogSeriesFilter?' in selected series':'');const clearBtn=document.getElementById('clearSeriesFilter');if(clearBtn)clearBtn.style.display=gameLogSeriesFilter?'inline-block':'none';
- rows.innerHTML=visible.length?visible.map(({g,i})=>`<tr onclick="openGameModal(${i})"><td>${esc(g.season)}</td><td>${esc(g.game||i+1)}</td><td>${formatDateCell(g.date)}</td><td>${esc(normalizeGameType(g.gameType||g.phase||'Regular Season'))}</td><td>${esc(g.opponent)}</td><td>${scoreText(g)}</td><td>${resultHtml(g)}</td><td>${num(g,'pts')}</td><td>${num(g,'reb')}</td><td>${num(g,'ast')}</td><td>${num(g,'stl')}</td><td>${num(g,'blk')}</td><td>${num(g,'tov')}</td><td>${num(g,'pf')}</td><td>${num(g,'fgm')}-${num(g,'fga')} / ${pct(num(g,'fgm'),num(g,'fga'))}</td><td>${num(g,'tpm')}-${num(g,'tpa')} / ${pct(num(g,'tpm'),num(g,'tpa'))}</td><td>${num(g,'ftm')}-${num(g,'fta')} / ${pct(num(g,'ftm'),num(g,'fta'))}</td><td><button class="secondary small-delete" onclick="event.stopPropagation();deleteGame(${i})">Delete</button></td></tr>`).join(''):'<tr><td colspan="18" class="muted">No games recorded yet.</td></tr>';
+ rows.innerHTML=visible.length?visible.map(({g,i})=>`<tr onclick="openGameModal(${i})"><td>${esc(g.season)}</td><td>${esc(g.game||i+1)}</td><td>${formatDateCell(g.date)}</td><td>${esc(normalizeGameType(g.gameType||g.phase||'Regular Season'))}</td><td>${esc(g.opponent)}</td><td>${scoreText(g)}</td><td>${resultHtml(g)}</td><td>${num(g,'pts')}</td><td>${num(g,'reb')}</td><td>${num(g,'ast')}</td><td>${num(g,'stl')}</td><td>${num(g,'blk')}</td><td>${num(g,'tov')}</td><td>${num(g,'pf')}</td><td>${num(g,'fgm')}-${num(g,'fga')} / ${pct(num(g,'fgm'),num(g,'fga'))}</td><td>${num(g,'tpm')}-${num(g,'tpa')} / ${pct(num(g,'tpm'),num(g,'tpa'))}</td><td>${num(g,'ftm')}-${num(g,'fta')} / ${pct(num(g,'ftm'),num(g,'fta'))}</td><td><button class="secondary small-delete" onclick="event.stopPropagation();editGame(${i})">Edit</button> <button class="secondary small-delete" onclick="event.stopPropagation();confirmDelete(this,()=>deleteGame(${i}))">Delete</button></td></tr>`).join(''):'<tr><td colspan="18" class="muted">No games recorded yet.</td></tr>';
 }
 function openGameModal(i){
  const g=data.games[i];if(!g)return;
@@ -446,8 +446,8 @@ function renderRecords(){
  const games=Array.isArray(data.games)?data.games:[];
  const typeOf=g=>normalizeGameType(g.gameType||g.phase||'Regular Season');
  const career=games.filter(g=>countsTowardCareerStats(g)&&!['All-Star','Olympic Games'].includes(typeOf(g)));
- const cards=[['Career Record',career],['All-Star Record',games.filter(g=>typeOf(g)==='All-Star')],['NBA Cup Finals Record',games.filter(g=>typeOf(g)==='NBA Cup Finals')],['Olympic Games Record',games.filter(g=>typeOf(g)==='Olympic Games')]];
- el.innerHTML=cards.map(([label,list])=>`<div class="record-card"><div class="record-label">${label}</div><div class="record-value">${winLossRecord(list)}</div></div>`).join('');
+ const cards=[['CAREER RECORD',career],['ALL-STAR RECORD',games.filter(g=>typeOf(g)==='All-Star')],['NBA CUP FINALS RECORD',games.filter(g=>typeOf(g)==='NBA Cup Finals')],['OLYMPIC GAMES RECORD',games.filter(g=>typeOf(g)==='Olympic Games')]];
+ el.innerHTML=cards.map(([label,list])=>card(label,winLossRecord(list))).join('');
 }
 function parseMadeAttempted(value){
  const s=String(value||'').trim();if(!s)return [0,0];
@@ -474,7 +474,7 @@ function awardSortValue(x){
   return y*12+mo;}
  return seasonNumber(x.season)*100;
 }
-function renderList(id,items,fields){const el=document.getElementById(id);el.innerHTML=items.length?items.map((x,i)=>`<div class="item"><strong>${fields(x).title}</strong><p>${fields(x).body}</p><button class="secondary" onclick="deleteItem('${id}',${i})">Delete</button></div>`).join(''):'<div class="empty">Nothing recorded yet.</div>'}
+function renderList(id,items,fields){const el=document.getElementById(id);el.innerHTML=items.length?items.map((x,i)=>`<div class="item"><strong>${fields(x).title}</strong><p>${fields(x).body}</p><button class="secondary" onclick="confirmDelete(this,()=>deleteItem('${id}',${i}))">Delete</button></div>`).join(''):'<div class="empty">Nothing recorded yet.</div>'}
 function renderAll(){
  renderDashboard();renderGames();
  document.getElementById('seasonList').innerHTML=seasons().map(s=>{const a=aggregate(data.games.filter(g=>g.season===s&&countsTowardCareerStats(g)));return `<div class="item season-choice" role="button" tabindex="0" onclick="openSeason('${esc(s)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSeason('${esc(s)}')}"><strong>${esc(s)}</strong><p>${a.games} GP | ${fmtMain(a.pts)} PTS (${avg(a.pts,a.games)}) | ${fmtMain(a.reb)} REB (${avg(a.reb,a.games)}) | ${fmtMain(a.ast)} AST (${avg(a.ast,a.games)}) | ${fmtMain(a.stl)} STL (${avg(a.stl,a.games)}) | ${fmtMain(a.blk)} BLK (${avg(a.blk,a.games)}) | ${a.tpm} 3PM</p></div>`}).join('');
@@ -499,7 +499,7 @@ function renderMilestones(){
  el.innerHTML=items.length?items.map(x=>{
   const opp=x.opponent?(/^vs\.?\s/i.test(x.opponent)?x.opponent:'vs. '+x.opponent):(x.context||'');
   const sub=[x.date||'',opp].filter(Boolean).join(' ');
-  return `<div class="item milestone-choice" id="milestone-${x._index}" role="button" tabindex="0" onclick="openMilestoneGame(${x._index})" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openMilestoneGame(${x._index})}"><strong>${formatMainStatText(x.achievement)}</strong>${sub?`<p>${esc(sub)}</p>`:''}<button class="secondary small-delete" onclick="event.stopPropagation();deleteItem('milestoneList',${x._index})">Delete</button></div>`;
+  return `<div class="item milestone-choice" id="milestone-${x._index}" role="button" tabindex="0" onclick="openMilestoneGame(${x._index})" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openMilestoneGame(${x._index})}"><strong>${formatMainStatText(x.achievement)}</strong>${sub?`<p>${esc(sub)}</p>`:''}<button class="secondary small-delete" onclick="event.stopPropagation();editMilestone(${x._index})">Edit</button> <button class="secondary small-delete" onclick="event.stopPropagation();confirmDelete(this,()=>deleteItem('milestoneList',${x._index}))">Delete</button></div>`;
  }).join(''):'<div class="empty">No milestones or records yet. Add your first one above — like reaching 1,000 career points.</div>';
 }
 
@@ -513,11 +513,11 @@ function renderAwards(){
   const items=[...groups.entries()].sort((a,b)=>awardOrder(a[0])-awardOrder(b[0])||a[0].localeCompare(b[0]));
   el.innerHTML=items.length?items.map(([award,occ])=>{
    sortOcc(occ);
-   return `<div class="item"><strong>${occ.length>1?occ.length+'× ':''}${esc(award)}</strong><div class="award-occurrences">${occ.map(x=>`<div class="award-occurrence"><button type="button" class="season-link" onclick="openSeason('${esc(x.season)}')">${esc(x.season)}</button>${x.details?`<span class="award-detail">${esc(x.details)}</span>`:'<span class="award-detail"></span>'}<button class="secondary small-delete" onclick="deleteItem('awards',${x._index})">Delete</button></div>`).join('')}</div></div>`;
+   return `<div class="item"><strong>${occ.length>1?occ.length+'× ':''}${esc(award)}</strong><div class="award-occurrences">${occ.map(x=>`<div class="award-occurrence"><button type="button" class="season-link" onclick="openSeason('${esc(x.season)}')">${esc(x.season)}</button>${x.details?`<span class="award-detail">${esc(x.details)}</span>`:'<span class="award-detail"></span>'}<button class="secondary small-delete" onclick="editAward(${x._index})">Edit</button><button class="secondary small-delete" onclick="confirmDelete(this,()=>deleteItem('awards',${x._index}))">Delete</button></div>`).join('')}</div></div>`;
   }).join(''):'<div class="empty">No awards recorded yet.</div>';
  }else{
   const items=sortOcc(data.awards.map((x,i)=>({...x,_index:i})).filter(x=>x.season===selected));
-  el.innerHTML=items.length?items.map(x=>`<div class="item"><strong>${esc(x.award)}</strong><p><button type="button" class="season-link" onclick="openSeason('${esc(x.season)}')">${esc(x.season)}</button>${x.details?' • '+esc(x.details):''}</p><button class="secondary small-delete" onclick="deleteItem('awards',${x._index})">Delete</button></div>`).join(''):'<div class="empty">No awards recorded for this season.</div>';
+  el.innerHTML=items.length?items.map(x=>`<div class="item"><strong>${esc(x.award)}</strong><p><button type="button" class="season-link" onclick="openSeason('${esc(x.season)}')">${esc(x.season)}</button>${x.details?' • '+esc(x.details):''}</p><button class="secondary small-delete" onclick="editAward(${x._index})">Edit</button> <button class="secondary small-delete" onclick="confirmDelete(this,()=>deleteItem('awards',${x._index}))">Delete</button></div>`).join(''):'<div class="empty">No awards recorded for this season.</div>';
  }
 }
 
@@ -537,7 +537,7 @@ function renderPlayoffs(){
  });
  const title=selected==='All'?'All-Time Playoff Record':`${selected} Playoff Record`;
  const summary=`<div class="item playoff-summary"><strong>${esc(title)}</strong><p>Games: ${gameW}-${gameL} &nbsp;•&nbsp; Series: ${seriesW}-${seriesL} &nbsp;•&nbsp; Finals: ${finalsGameW}-${finalsGameL} / ${finalsW}-${finalsL}</p></div>`;
- const list=series.length?series.map(x=>`<div class="item playoff-choice" role="button" tabindex="0" onclick="openPlayoffSeries(${x._index})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPlayoffSeries(${x._index})}"><strong>${esc(x.season)} • ${esc(x.round)} vs. ${esc(x.opponent)}</strong><p>${esc(x.result)} • ${esc(x.outcome)}</p><span class="small">Tap to view games from this series</span><button class="secondary small-delete" onclick="event.stopPropagation();deleteItem('playoffList',${x._index})">Delete</button></div>`).join(''):'<div class="empty">No playoff series recorded yet.</div>';
+ const list=series.length?series.map(x=>`<div class="item playoff-choice" role="button" tabindex="0" onclick="openPlayoffSeries(${x._index})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPlayoffSeries(${x._index})}"><strong>${esc(x.season)} • ${esc(x.round)} vs. ${esc(x.opponent)}</strong><p>${esc(x.result)} • ${esc(x.outcome)}</p><span class="small">Tap to view games from this series</span><button class="secondary small-delete" onclick="event.stopPropagation();editPlayoff(${x._index})">Edit</button> <button class="secondary small-delete" onclick="event.stopPropagation();confirmDelete(this,()=>deleteItem('playoffList',${x._index}))">Delete</button></div>`).join(''):'<div class="empty">No playoff series recorded yet.</div>';
  el.innerHTML=summary+list;
 }
 function openPlayoffSeries(index){
@@ -546,8 +546,19 @@ function openPlayoffSeries(index){
  showTab('gamelog');renderGames();
 }
 function openSeason(season){showTab('dashboard');document.getElementById('seasonFilter').value=season;renderDashboard()}
-function deleteGame(i){if(confirm('Delete this game from the archive?')){data.games.splice(i,1);save();renderAll()}}
-function deleteItem(id,i){const map={awardList:'awards',awards:'awards',playoffList:'playoffs',milestoneList:'records',recordList:'records'};const key=map[id];if(key&&confirm('Delete this entry?')){data[key].splice(i,1);save();renderAll()}}
+const editing={games:null,awards:null,records:null,playoffs:null};
+const EDIT_UI={games:['gameForm','gameSubmit','cancelEditGame','Save Game'],awards:['awardForm','awardSubmit','cancelEditAward','Add Award'],records:['milestoneForm','milestoneSubmit','cancelEditMilestone','Add Milestone'],playoffs:['playoffForm','playoffSubmit','cancelEditPlayoff','Save Series']};
+function setEditing(key,i){editing[key]=i;const[,submitId,cancelId,defaultText]=EDIT_UI[key];document.getElementById(submitId).textContent=i==null?defaultText:'Save Changes';document.getElementById(cancelId).style.display=i==null?'none':'';if(key==='games')document.getElementById('gameFormTitle').textContent=i==null?'Add a Game':'Edit Game';}
+function cancelEdit(key){document.getElementById(EDIT_UI[key][0]).reset();setEditing(key,null);}
+function startEdit(key,i,tab,values){const form=document.getElementById(EDIT_UI[key][0]);Object.entries(values).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v??''});setEditing(key,i);showTab(tab);form.scrollIntoView({behavior:'smooth',block:'start'});}
+function editGame(i){const g=data.games[i];if(!g)return;startEdit('games',i,'gamelog',{date:g.date||'',season:g.season||'',game:g.game??'',gameType:normalizeGameType(g.gameType||g.phase||'Regular Season'),opponent:g.opponent||'',result:String(g.result||'W').toUpperCase().startsWith('L')?'L':'W',teamScore:g.teamScore??'',oppScore:g.oppScore??'',min:g.min??'',pts:g.pts??'',reb:g.reb??'',ast:g.ast??'',stl:g.stl??'',blk:g.blk??'',tov:g.tov??'',pf:g.pf??'',fg:`${num(g,'fgm')}-${num(g,'fga')}`,tp:`${num(g,'tpm')}-${num(g,'tpa')}`,ft:`${num(g,'ftm')}-${num(g,'fta')}`});}
+function editAward(i){const x=data.awards[i];if(!x)return;startEdit('awards',i,'awards',{season:x.season||'',award:normalizeAwardName(x.award),details:x.details||''});}
+function editMilestone(i){const x=data.records[i];if(!x)return;startEdit('records',i,'milestones',{achievement:x.achievement||'',date:x.date||'',opponent:x.opponent||x.context||''});}
+function editPlayoff(i){const x=data.playoffs[i];if(!x)return;startEdit('playoffs',i,'playoffs',{season:x.season||'',round:x.round||'',opponent:x.opponent||'',result:x.result||'',outcome:x.outcome||''});}
+let armedDelete=null,armedDeleteTimer=null;
+function confirmDelete(btn,fn){if(armedDelete===btn){clearTimeout(armedDeleteTimer);armedDelete=null;fn();return;}if(armedDelete)armedDelete.textContent='Delete';armedDelete=btn;btn.textContent='Tap again to delete';clearTimeout(armedDeleteTimer);armedDeleteTimer=setTimeout(()=>{if(armedDelete===btn){btn.textContent='Delete';armedDelete=null;}},3000);}
+function deleteGame(i){data.games.splice(i,1);if(editing.games===i)cancelEdit('games');save();renderAll()}
+function deleteItem(id,i){const map={awardList:'awards',awards:'awards',playoffList:'playoffs',milestoneList:'records',recordList:'records'};const key=map[id];if(key){data[key].splice(i,1);if(editing[key]===i)cancelEdit(key);save();renderAll()}}
 function showTab(tab){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
  document.querySelectorAll('main section').forEach(section=>section.classList.toggle('hidden',section.id!==tab));
@@ -566,10 +577,14 @@ document.getElementById('gameForm').addEventListener('submit',e=>{
  if(!fg||!tp||!ft){alert('Enter FG, 3PT and FT like 7-16.');return;}
  [g.fgm,g.fga]=fg;[g.tpm,g.tpa]=tp;[g.ftm,g.fta]=ft;delete g.fg;delete g.tp;delete g.ft;
  ['game','teamScore','oppScore','min','pts','reb','ast','stl','blk','pf','tov'].forEach(k=>g[k]=Number(g[k]||0));
- data.games.push(g);save();e.target.reset();e.target.elements.season.value=g.season;renderAll();showTab('gamelog');
+ if(editing.games!=null&&data.games[editing.games])data.games[editing.games]={...data.games[editing.games],...g};else data.games.push(g);save();e.target.reset();e.target.elements.season.value=g.season;setEditing('games',null);renderAll();showTab('gamelog');
 });
-function bindForm(id,key){document.getElementById(id).addEventListener('submit',e=>{e.preventDefault();const obj=Object.fromEntries(new FormData(e.target).entries());data[key].push(obj);save();e.target.reset();if(e.target.elements.season)e.target.elements.season.value='2027-28 (S1)';renderAll()})}
+function bindForm(id,key){document.getElementById(id).addEventListener('submit',e=>{e.preventDefault();const obj=Object.fromEntries(new FormData(e.target).entries());const wasEditing=editing[key]!=null&&!!data[key][editing[key]];if(wasEditing)data[key][editing[key]]={...data[key][editing[key]],...obj};else data[key].push(obj);save();e.target.reset();if(e.target.elements.season)e.target.elements.season.value=wasEditing&&obj.season?obj.season:'2027-28 (S1)';setEditing(key,null);renderAll()})}
 bindForm('awardForm','awards');bindForm('playoffForm','playoffs');bindForm('milestoneForm','records');
+document.getElementById('cancelEditGame').addEventListener('click',()=>cancelEdit('games'));
+document.getElementById('cancelEditAward').addEventListener('click',()=>cancelEdit('awards'));
+document.getElementById('cancelEditMilestone').addEventListener('click',()=>cancelEdit('records'));
+document.getElementById('cancelEditPlayoff').addEventListener('click',()=>cancelEdit('playoffs'));
 
 function refillLast(formId,entries,label,mapFn){
  const last=entries[entries.length-1];
@@ -577,10 +592,11 @@ function refillLast(formId,entries,label,mapFn){
  const form=document.getElementById(formId),values=mapFn?mapFn(last):last;
  Object.entries(values).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v??''});
 }
-document.getElementById('refillLastAward')?.addEventListener('click',()=>refillLast('awardForm',data.awards,'an award',x=>({season:x.season||'',award:normalizeAwardName(x.award),details:x.details||''})));
-document.getElementById('refillLastMilestone')?.addEventListener('click',()=>refillLast('milestoneForm',data.records,'a milestone',x=>({achievement:x.achievement||'',date:x.date||'',opponent:x.opponent||x.context||''})));
-document.getElementById('refillLastPlayoff')?.addEventListener('click',()=>refillLast('playoffForm',data.playoffs,'a playoff series'));
+document.getElementById('refillLastAward')?.addEventListener('click',()=>{setEditing('awards',null);refillLast('awardForm',data.awards,'an award',x=>({season:x.season||'',award:normalizeAwardName(x.award),details:x.details||''}))});
+document.getElementById('refillLastMilestone')?.addEventListener('click',()=>{setEditing('records',null);refillLast('milestoneForm',data.records,'a milestone',x=>({achievement:x.achievement||'',date:x.date||'',opponent:x.opponent||x.context||''}))});
+document.getElementById('refillLastPlayoff')?.addEventListener('click',()=>{setEditing('playoffs',null);refillLast('playoffForm',data.playoffs,'a playoff series')});
 document.getElementById('refillLastGame').addEventListener('click',()=>{
+ setEditing('games',null);
  const last=data.games[data.games.length-1];if(!last){alert('Save a game first, then you can refill its stats.');return;}
  const form=document.getElementById('gameForm');
  ['date','game','season','gameType','opponent','result','teamScore','oppScore','min','pts','reb','ast','stl','blk','tov','pf'].forEach(k=>{if(form.elements[k])form.elements[k].value=last[k]??'';});
