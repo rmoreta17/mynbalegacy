@@ -741,14 +741,11 @@ function loadOcrLibrary(){
   document.head.appendChild(s);
  });
 }
-function prepScanCanvas(img,invert,x0f=0.35,x1f=1,y0f=0.10,y1f=0.40){
- // Top-right of the screen: date and score. No Kendra Andrews section.
- const srcX=Math.round(img.naturalWidth*x0f),srcW=Math.round(img.naturalWidth*(x1f-x0f));
- const srcY=Math.round(img.naturalHeight*y0f),srcH=Math.round(img.naturalHeight*(y1f-y0f));
- const scale=Math.min(1.8,2000/srcW);
+function prepScanCanvas(img,invert){
+ const scale=Math.min(2.5,2600/Math.max(img.naturalWidth,img.naturalHeight));
  const canvas=document.createElement('canvas');
- canvas.width=Math.round(srcW*scale);canvas.height=Math.round(srcH*scale);
- const ctx=canvas.getContext('2d');ctx.drawImage(img,srcX,srcY,srcW,srcH,0,0,canvas.width,canvas.height);
+ canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);
+ const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);
  const data=ctx.getImageData(0,0,canvas.width,canvas.height),px=data.data;
  for(let i=0;i<px.length;i+=4){
   let v=0.299*px[i]+0.587*px[i+1]+0.114*px[i+2];
@@ -768,12 +765,11 @@ function findYellowRowBand(img){
  const frac=new Array(h).fill(0);
  for(let y=0;y<h;y++){
   let count=0;
-  const xStart=Math.round(w*0.17);
-  for(let x=xStart;x<w;x++){
+  for(let x=0;x<w;x++){
    const i=(y*w+x)*4,r=px[i],g=px[i+1],b=px[i+2];
    if(g>165&&r>110&&b<140&&g>=r-15)count++;
   }
-  frac[y]=count/(w-xStart);
+  frac[y]=count/w;
  }
  let best=null,start=-1;
  for(let y=0;y<=h;y++){
@@ -789,28 +785,22 @@ function findYellowRowBand(img){
  }
  return best;
 }
-function cropYellowRow(img,band,mode='gray'){
+function cropYellowRow(img,band){
  const pad=Math.max((band.end-band.start)*0.35,0.006);
  const y0=Math.max(0,(band.start-pad))*img.naturalHeight;
  const y1=Math.min(1,(band.end+pad))*img.naturalHeight;
- const srcX=Math.round(img.naturalWidth*0.17);
- const srcW=img.naturalWidth-srcX;
- const scale=1800/srcW;
+ const scale=2600/img.naturalWidth;
  const canvas=document.createElement('canvas');
- canvas.width=1800;canvas.height=Math.max(80,Math.round((y1-y0)*scale*2));
+ canvas.width=2600;canvas.height=Math.max(40,Math.round((y1-y0)*scale));
  const ctx=canvas.getContext('2d');
- ctx.imageSmoothingEnabled=true;
- ctx.drawImage(img,srcX,y0,srcW,y1-y0,0,0,canvas.width,canvas.height);
- if(mode!=='color'){
-  const data=ctx.getImageData(0,0,canvas.width,canvas.height),px=data.data;
-  for(let i=0;i<px.length;i+=4){
-   let v=0.299*px[i]+0.587*px[i+1]+0.114*px[i+2];
-   v=Math.max(0,Math.min(255,(v-128)*1.6+128));
-   if(mode==='invert')v=255-v;
-   px[i]=px[i+1]=px[i+2]=v;
-  }
-  ctx.putImageData(data,0,0);
+ ctx.drawImage(img,0,y0,img.naturalWidth,y1-y0,0,0,canvas.width,canvas.height);
+ const data=ctx.getImageData(0,0,canvas.width,canvas.height),px=data.data;
+ for(let i=0;i<px.length;i+=4){
+  let v=0.299*px[i]+0.587*px[i+1]+0.114*px[i+2];
+  v=Math.max(0,Math.min(255,(v-128)*1.45+128));
+  px[i]=px[i+1]=px[i+2]=v;
  }
+ ctx.putImageData(data,0,0);
  return canvas;
 }
 async function scanBoxScorePhoto(file){
@@ -822,128 +812,46 @@ async function scanBoxScorePhoto(file){
  const img=new Image();
  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});
  let parsed={};const debugTexts=[];
- const worker=await Tesseract.createWorker('eng');
- const ocrCanvas=async(canvas,psm,whitelist)=>{
-  const bordered=document.createElement('canvas');
-  bordered.width=canvas.width+80;bordered.height=canvas.height+80;
-  const bctx=bordered.getContext('2d');
-  bctx.fillStyle='#ffffff';bctx.fillRect(0,0,bordered.width,bordered.height);
-  bctx.drawImage(canvas,40,40);
-  await worker.setParameters({tessedit_pageseg_mode:psm,tessedit_char_whitelist:whitelist||''});
-  const {data}=await worker.recognize(bordered);
-  return data;
- };
  const band=findYellowRowBand(img);
  if(band){
   status.textContent='Reading your highlighted row…';
-  let data={text:''};
+  const {data}=await Tesseract.recognize(cropYellowRow(img,band),'eng',{tessedit_pageseg_mode:'6',logger:msg=>{
+   if(msg.status==='recognizing text')status.textContent=`Reading your highlighted row… ${Math.round(msg.progress*100)}%`;
+  }});
+  debugTexts.push('Highlighted row: '+data.text);
   const rowFromLine=(lineText)=>{
-   const nums=String(lineText).replace(/[–—]/g,'-').replace(/[|,]/g,' ').replace(/\b[Oo]\b/g,'0').match(/(\d{1,2})\s+(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})\s*[-/.]\s*(\d{1,3})\s+(\d{1,3})\s*[-/.]\s*(\d{1,3})\s+(\d{1,3})\s*[-/.]\s*(\d{1,3})(?:\s+(\d{1,3})\s+(\d{1,3}))?/);
+   const nums=String(lineText).replace(/[–—]/g,'-').match(/(\d{1,2})\s+(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})\s*[-/]\s*(\d{1,3})\s+(\d{1,3})\s*[-/]\s*(\d{1,3})\s+(\d{1,3})\s*[-/]\s*(\d{1,3})(?:\s+(\d{1,3})\s+(\d{1,3}))?/);
    if(!nums)return null;
    const v=nums.slice(1).map(x=>Number(x||0));
    if(v[0]>65||v[7]>v[8]||v[9]>v[10]||v[11]>v[12])return null;
    return {min:v[0],pts:v[1],reb:v[2],ast:v[3],stl:v[4],blk:v[5],tov:v[6],fg:`${v[7]}-${v[8]}`,tp:`${v[9]}-${v[10]}`,ft:`${v[11]}-${v[12]}`,pf:v[14]||0};
-  };
-  const rowFromTokens=(lineText)=>{
-   const tokens=String(lineText).replace(/[–—]/g,'-').replace(/[|,]/g,' ').replace(/\b[Oo]\b/g,'0').match(/\d+(?:[-/.]\d+)?/g)||[];
-   if(tokens.length<10)return null;
-   const singles=tokens.slice(0,7).map(Number);
-   if(singles.some(n=>Number.isNaN(n))||singles[0]>65)return null;
-   const shoot=[];
-   for(let i=7;i<10;i++){
-    const tok=tokens[i];
-    if(/[-/.]/.test(tok)){const parts=tok.split(/[-/.]/).map(Number);shoot.push(parts);}
-    else if(tok.length===1)shoot.push([Number(tok),Number(tok)]);
-    else if(tok.length===2)shoot.push([Number(tok[0]),Number(tok[1])]);
-    else if(tok.length===3)shoot.push([Number(tok[0]),Number(tok.slice(1))]);
-    else if(tok.length===4)shoot.push([Number(tok.slice(0,2)),Number(tok.slice(2))]);
-    else return null;
-   }
-   if(shoot.some(([m,a])=>m>a))return null;
-   const pf=tokens.length>=12?Number(tokens[11]):0;
-   return {min:singles[0],pts:singles[1],reb:singles[2],ast:singles[3],stl:singles[4],blk:singles[5],tov:singles[6],
-    fg:`${shoot[0][0]}-${shoot[0][1]}`,tp:`${shoot[1][0]}-${shoot[1][1]}`,ft:`${shoot[2][0]}-${shoot[2][1]}`,pf:pf||0};
   };
   const cropLines=[];
   (data.blocks||[]).forEach(block=>(block.paragraphs||[]).forEach(para=>(para.lines||[]).forEach(line=>{
    if(line.bbox)cropLines.push({text:line.text,centerY:(line.bbox.y0+line.bbox.y1)/2});
   })));
   const cropCanvasHeight=cropYellowRow(img,band).height;
-  if(!cropLines.length&&(data.words||[]).length){
-   const byLine={};
-   data.words.forEach(word=>{
-    const key=(word.block_num||0)+'-'+(word.par_num||0)+'-'+(word.line_num||0);
-    if(!byLine[key])byLine[key]={words:[],centerY:0};
-    byLine[key].words.push(word);
-   });
-   Object.values(byLine).forEach(group=>{
-    group.words.sort((a,b)=>a.bbox.x0-b.bbox.x0);
-    cropLines.push({text:group.words.map(w=>w.text).join(' '),centerY:group.words.reduce((s,w)=>s+(w.bbox.y0+w.bbox.y1)/2,0)/group.words.length});
-   });
-  }
-  if(!cropLines.length){
-   const textLines=data.text.split(/\n+/).map(s=>s.trim()).filter(Boolean);
-   textLines.forEach((lineText,i)=>cropLines.push({text:lineText,centerY:cropCanvasHeight*(i+0.5)/Math.max(1,textLines.length)}));
-   const joined=data.text.replace(/\s+/g,' ');
-   cropLines.push({text:joined,centerY:cropCanvasHeight/2});
-  }
   cropLines.sort((a,b)=>Math.abs(a.centerY-cropCanvasHeight/2)-Math.abs(b.centerY-cropCanvasHeight/2));
-  let closestRow=null;
   for(const line of cropLines){
-   const row=rowFromLine(line.text)||rowFromTokens(line.text);
-   if(!row)continue;
-   if(!closestRow)closestRow=row;
-   const fgM=Number(row.fg.split('-')[0]),tpM=Number(row.tp.split('-')[0]),ftM=Number(row.ft.split('-')[0]);
-   if(row.pts===2*(fgM-tpM)+3*tpM+ftM){parsed.row=row;break;}
+   const row=rowFromLine(line.text);
+   if(row){parsed.row=row;break;}
   }
-  if(!parsed.row&&closestRow)parsed.row=closestRow;
   if(!parsed.row){
    const got=parseBoxScoreText(data.text);
    if(got.row)parsed.row=got.row;
   }
-  if(!parsed.row){
-   for(const [mode,psm,whitelist] of [['color','6',''],['gray','6','0123456789-. '],['invert','6',''],['color','7','']]){
-    const attempt=await ocrCanvas(cropYellowRow(img,band,mode),psm,whitelist);
-    debugTexts.push('Highlighted row ('+mode+'): '+attempt.text);
-    const lines=attempt.text.split(/\n+/).map(s=>s.trim()).filter(Boolean);
-    lines.push(attempt.text.replace(/\s+/g,' '));
-    for(const line of lines){
-     const row=rowFromLine(line)||rowFromTokens(line);
-     if(row){parsed.row=row;break;}
-    }
-    if(parsed.row)break;
-   }
-  }
-  if(!parsed.row){
-   const table=await ocrCanvas(prepScanCanvas(img,true,0,1,0.32,0.56),'6','');
-   debugTexts.push('Table: '+table.text);
-   const words=table.words||[];
-   const nameWord=words.find(w=>/moreta|moretta|morefa|morata|morela/i.test(w.text));
-   if(nameWord){
-    const nameCenterY=(nameWord.bbox.y0+nameWord.bbox.y1)/2;
-    const lineHeight=Math.max(10,nameWord.bbox.y1-nameWord.bbox.y0);
-    const lineWords=words
-     .filter(w=>w.bbox.x0>=nameWord.bbox.x1&&Math.abs((w.bbox.y0+w.bbox.y1)/2-nameCenterY)<lineHeight*0.8)
-     .sort((a,b)=>a.bbox.x0-b.bbox.x0);
-    const lineText=lineWords.map(w=>w.text).join(' ');
-    debugTexts.push('After R. Moreta: '+lineText);
-    parsed.row=rowFromLine(lineText)||rowFromTokens(lineText);
-   }
-   if(!parsed.row){
-    const got=parseBoxScoreText(table.text);
-    if(got.row)parsed.row=got.row;
-   }
-  }
  }
- status.textContent='Reading date and score…';
- const topData=await ocrCanvas(prepScanCanvas(img,false),'6','');
- debugTexts.push(topData.text);
- const headlineData=await ocrCanvas(prepScanCanvas(img,false,0,0.38,0.16,0.34),'6','');
- debugTexts.push(headlineData.text);
- const got=parseBoxScoreText(topData.text+'\n'+headlineData.text);
- parsed={...got,...parsed,row:parsed.row||got.row,opponent:parsed.opponent||got.opponent,teamScore:parsed.teamScore??got.teamScore,oppScore:parsed.oppScore??got.oppScore,date:parsed.date||got.date};
+ for(const invert of [false,true]){
+  status.textContent=invert?'Reading photo again for a clearer look…':'Reading photo…';
+  const {data}=await Tesseract.recognize(prepScanCanvas(img,invert),'eng',{tessedit_pageseg_mode:'6',logger:msg=>{
+   if(msg.status==='recognizing text')status.textContent=`Reading photo… ${Math.round(msg.progress*100)}%`;
+  }});
+  debugTexts.push(data.text);
+  const got=parseBoxScoreText(data.text);
+  parsed={...got,...parsed,row:parsed.row||got.row,opponent:parsed.opponent||got.opponent,teamScore:parsed.teamScore??got.teamScore,oppScore:parsed.oppScore??got.oppScore,date:parsed.date||got.date};
+  if(parsed.row&&parsed.opponent&&parsed.teamScore!=null)break;
+ }
  URL.revokeObjectURL(url);
- await worker.terminate();
  document.getElementById('scanDebug').style.display='';
  document.getElementById('scanDebugText').textContent=debugTexts.join('\n--- second look ---\n');
  const form=document.getElementById('gameForm'),filled=[];
