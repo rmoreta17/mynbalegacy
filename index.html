@@ -283,7 +283,7 @@ dialog.game-modal{max-width:min(560px,calc(100% - 24px));max-height:94dvh}
     <label>Game #<input name="game" type="number" inputmode="numeric" pattern="[0-9]*" min="1" required></label>
     <label>Game Type<select name="gameType"><option>Regular Season</option><option>NBA Cup</option><option>NBA Cup Finals</option><option>All-Star</option><option>Play-In</option><option>East First Round</option><option>East Semi Finals</option><option>East Conference Finals</option><option>NBA Finals</option><option>Olympic Games</option></select></label>
     <label>Opponent<select name="opponent" required><option value="" disabled selected>Select opponent</option><option>Philadelphia 76ers</option><option>Milwaukee Bucks</option><option>Chicago Bulls</option><option>Cleveland Cavaliers</option><option>Boston Celtics</option><option>LA Clippers</option><option>Memphis Grizzlies</option><option>Atlanta Hawks</option><option>Miami Heat</option><option>Charlotte Hornets</option><option>Utah Jazz</option><option>Sacramento Kings</option><option>New York Knicks</option><option>Los Angeles Lakers</option><option>Orlando Magic</option><option>Dallas Mavericks</option><option>Brooklyn Nets</option><option>Denver Nuggets</option><option>Indiana Pacers</option><option>New Orleans Pelicans</option><option>Detroit Pistons</option><option>Toronto Raptors</option><option>Houston Rockets</option><option>San Antonio Spurs</option><option>Phoenix Suns</option><option>Oklahoma City Thunder</option><option>Minnesota Timberwolves</option><option>Portland Trail Blazers</option><option>Golden State Warriors</option><option>Washington Wizards</option><option disabled>──────── All-Star Teams ────────</option><option>East All-Stars</option><option>West All-Stars</option><option disabled>──────── International Teams ────────</option><option>Australia</option><option>Brazil</option><option>Canada</option><option>France</option><option>Germany</option><option>Greece</option><option>Philippines</option><option>Puerto Rico</option><option>Slovenia</option><option>Spain</option><option>South Sudan</option><option>USA</option><option>World</option></select></label>
-    <label>Result<select name="result"><option value="W">Win</option><option value="L">Loss</option></select></label>
+    <label>Result<select name="result"><option value="">Select result</option><option value="W">Win</option><option value="L">Loss</option></select></label>
     <label>Team Score<input name="teamScore" type="number" inputmode="numeric" pattern="[0-9]*" min="0"></label>
     <label>Opponent Score<input name="oppScore" type="number" inputmode="numeric" pattern="[0-9]*" min="0"></label>
     <label>Minutes<input name="min" type="number" inputmode="decimal" min="0" step=".1"></label>
@@ -621,7 +621,7 @@ function parseBoxScoreText(text){
   else{
    const nick=team.split(' ').slice(-1)[0];
    if(nick.length>3&&team.includes(' ')&&team!=='Brooklyn Nets'){
-    const m=clean.match(new RegExp('\\b'+nick+'\\b','i'));
+    const m=clean.match(new RegExp('\\b'+nick.replace(/s$/,'')+'s?\\b','i'));
     if(m)found.push({team,idx:m.index});
    }
   }
@@ -728,6 +728,27 @@ function parseBoxScoreText(text){
    else if(netsWon){result.teamScore=Math.max(a,b);result.oppScore=Math.min(a,b);}
   }
  }
+ if(result.teamScore==null&&/\bAWAY\b/i.test(clean)&&/\bHOME\b/i.test(clean)){
+  const scores=[...new Set([...clean.matchAll(/\b(\d{2,3})\b/g)].map(x=>Number(x[1])).filter(n=>n>=70&&n<=220))];
+  const lower=clean.toLowerCase();
+  const netsLost=/over the nets|beat the nets|defeat(ed|s)? the nets|nets (fall|falls|fell|lose|loses|lost)/.test(lower);
+  const netsWon=/nets (win|wins|won|beat|defeat|destroy|top|edge)/.test(lower);
+  if(scores.length>=2&&(netsLost||netsWon)){
+   result.teamScore=netsLost?Math.min(...scores.slice(0,2)):Math.max(...scores.slice(0,2));
+   result.oppScore=netsLost?Math.max(...scores.slice(0,2)):Math.min(...scores.slice(0,2));
+  }
+ }
+ if(result.teamScore==null||result.oppScore==null){
+  const lines=clean.split(/\n/);
+  const ti=lines.findIndex(l=>/\bTOTAL\b/i.test(l));
+  if(ti>0&&ti<lines.length-1){
+   const lastNum=l=>{const ns=[...l.matchAll(/\b(\d{2,3})\b/g)].map(x=>Number(x[1])).filter(n=>n>=70&&n<=220);return ns.length?ns[ns.length-1]:null;};
+   const oppTotal=lastNum(lines[ti-1]),teamTotal=lastNum(lines[ti+1]);
+   if(oppTotal!=null&&teamTotal!=null&&oppTotal!==teamTotal){
+    result.oppScore=oppTotal;result.teamScore=teamTotal;
+   }
+  }
+ }
  if(best&&nameMatch&&best.dist<600)result.row=best.row;
 
  return result;
@@ -741,11 +762,51 @@ function loadOcrLibrary(){
   document.head.appendChild(s);
  });
 }
+let scanScreen=null;
+function findScreenBounds(img){
+ // Find the TV screen inside the photo (bright rectangle vs dark room)
+ // so every read focuses only on what's IN the TV.
+ const w=400,h=Math.max(1,Math.round(img.naturalHeight*w/img.naturalWidth));
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+ const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,w,h);
+ const px=ctx.getImageData(0,0,w,h).data;
+ const rowMean=new Array(h).fill(0),colMean=new Array(w).fill(0);
+ const rowSq=new Array(h).fill(0),colSq=new Array(w).fill(0);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=(y*w+x)*4,v=0.299*px[i]+0.587*px[i+1]+0.114*px[i+2];
+  rowMean[y]+=v/w;colMean[x]+=v/h;rowSq[y]+=v*v/w;colSq[x]+=v*v/h;
+ }
+ for(let y=0;y<h;y++)rowMean[y]=Math.sqrt(Math.max(0,rowSq[y]-rowMean[y]*rowMean[y]));
+ for(let x=0;x<w;x++)colMean[x]=Math.sqrt(Math.max(0,colSq[x]-colMean[x]*colMean[x]));
+ const largestRun=(means,thr)=>{
+  let best=null,start=-1,gap=0;
+  for(let i=0;i<=means.length;i++){
+   if(i<means.length&&means[i]>thr){if(start<0)start=i;gap=0;}
+   else if(start>=0){
+    gap++;
+    if(gap>means.length*0.02||i===means.length){
+     const end=i-gap;
+     if(!best||end-start>best.end-best.start)best={start,end};
+     start=-1;gap=0;
+    }
+   }
+  }
+  return best;
+ };
+ const rows=largestRun(rowMean,28),cols=largestRun(colMean,25);
+ if(!rows||!cols)return null;
+ const y0=rows.start/h,y1=rows.end/h,x0=cols.start/w,x1=cols.end/w;
+ if(y1-y0<0.25||y1-y0>0.92||x1-x0<0.4)return null;
+ return {x0,x1,y0,y1};
+}
 function prepScanCanvas(img,invert){
- const scale=Math.min(2.5,2600/Math.max(img.naturalWidth,img.naturalHeight));
+ const b=scanScreen||{x0:0,x1:1,y0:0,y1:1};
+ const srcX=Math.round(img.naturalWidth*b.x0),srcW=Math.round(img.naturalWidth*(b.x1-b.x0));
+ const srcY=Math.round(img.naturalHeight*b.y0),srcH=Math.round(img.naturalHeight*(b.y1-b.y0)*0.92); // cut off the bottom ticker
+ const scale=Math.min(2.5,2600/Math.max(srcW,srcH));
  const canvas=document.createElement('canvas');
- canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);
- const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);
+ canvas.width=Math.round(srcW*scale);canvas.height=Math.round(srcH*scale);
+ const ctx=canvas.getContext('2d');ctx.drawImage(img,srcX,srcY,srcW,srcH,0,0,canvas.width,canvas.height);
  const data=ctx.getImageData(0,0,canvas.width,canvas.height),px=data.data;
  for(let i=0;i<px.length;i+=4){
   let v=0.299*px[i]+0.587*px[i+1]+0.114*px[i+2];
@@ -755,6 +816,67 @@ function prepScanCanvas(img,invert){
  }
  ctx.putImageData(data,0,0);
  return canvas;
+}
+
+function prepZoomCanvas(img,x0f,x1f,y0f,y1f,invert=false){
+ // Zoom into one region of the photo and blow it up big for OCR,
+ // instead of only reading the whole picture at default size.
+ const b=scanScreen||{x0:0,x1:1,y0:0,y1:1};
+ const fx0=b.x0+(b.x1-b.x0)*x0f,fx1=b.x0+(b.x1-b.x0)*x1f;
+ const fy0=b.y0+(b.y1-b.y0)*y0f,fy1=b.y0+(b.y1-b.y0)*y1f;
+ const srcX=Math.round(img.naturalWidth*fx0),srcW=Math.round(img.naturalWidth*(fx1-fx0));
+ const srcY=Math.round(img.naturalHeight*fy0),srcH=Math.round(img.naturalHeight*(fy1-fy0));
+ const scale=2600/srcW;
+ const canvas=document.createElement('canvas');
+ canvas.width=2600;canvas.height=Math.round(srcH*scale);
+ const ctx=canvas.getContext('2d');
+ ctx.imageSmoothingEnabled=true;
+ ctx.drawImage(img,srcX,srcY,srcW,srcH,0,0,canvas.width,canvas.height);
+ const data=ctx.getImageData(0,0,canvas.width,canvas.height),px=data.data;
+ for(let i=0;i<px.length;i+=4){
+  let v=0.299*px[i]+0.587*px[i+1]+0.114*px[i+2];
+  v=Math.max(0,Math.min(255,(v-128)*1.45+128));
+  if(invert)v=255-v;
+  px[i]=px[i+1]=px[i+2]=v;
+ }
+ ctx.putImageData(data,0,0);
+ return canvas;
+}
+function parseQuarterRows(text){
+ // Box Score page left panel: opponent quarter row on top, Nets row below,
+ // each row's quarters add up to its TOTAL. Never reads the bottom ticker.
+ const tokens=[...String(text||'').matchAll(/\b\d{1,3}\b/g)].map(x=>Number(x[0]));
+ const totals=[];
+ for(let i=0;i+4<tokens.length&&totals.length<2;i++){
+  const q=tokens.slice(i,i+4),total=tokens[i+4];
+  if(total>=70&&total<=220&&q.every(x=>x>=10&&x<=65)&&Math.abs(q.reduce((a,b)=>a+b,0)-total)<=6){
+   if(!totals.includes(total))totals.push(total);
+   i+=4;
+  }
+ }
+ if(totals.length>=2)return {oppScore:totals[0],teamScore:totals[1]};
+ if(totals.length===1)return {oppScore:totals[0]};
+ return null;
+}
+function rowFromStatTokens(lineText){
+ const tokens=String(lineText).replace(/[–—]/g,'-').replace(/[|,]/g,' ').replace(/\b[Oo]\b/g,'0').match(/\d+(?:[-/.]\d+)?/g)||[];
+ if(tokens.length<10)return null;
+ const singles=tokens.slice(0,7).map(Number);
+ if(singles.some(n=>Number.isNaN(n))||singles[0]<1||singles[0]>65||singles[1]>110)return null;
+ const shoot=[];
+ for(let i=7;i<10;i++){
+  const tok=tokens[i];
+  if(/[-/.]/.test(tok))shoot.push(tok.split(/[-/.]/).map(Number));
+  else if(tok.length===1)shoot.push([Number(tok),Number(tok)]);
+  else if(tok.length===2)shoot.push([Number(tok[0]),Number(tok[1])]);
+  else if(tok.length===3)shoot.push([Number(tok[0]),Number(tok.slice(1))]);
+  else if(tok.length===4)shoot.push([Number(tok.slice(0,2)),Number(tok.slice(2))]);
+  else return null;
+ }
+ if(shoot.some(([m,a])=>m>a||a>45))return null;
+ const pf=tokens.length>=12?Number(tokens[11]):0;
+ return {min:singles[0],pts:singles[1],reb:singles[2],ast:singles[3],stl:singles[4],blk:singles[5],tov:singles[6],
+  fg:`${shoot[0][0]}-${shoot[0][1]}`,tp:`${shoot[1][0]}-${shoot[1][1]}`,ft:`${shoot[2][0]}-${shoot[2][1]}`,pf:(pf>=0&&pf<=6)?pf:0};
 }
 
 function findYellowRowBand(img){
@@ -812,6 +934,8 @@ async function scanBoxScorePhoto(file){
  const img=new Image();
  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});
  let parsed={};const debugTexts=[];
+ scanScreen=findScreenBounds(img);
+ debugTexts.push(scanScreen?('TV screen found inside photo: x '+Math.round(scanScreen.x0*100)+'-'+Math.round(scanScreen.x1*100)+'%, y '+Math.round(scanScreen.y0*100)+'-'+Math.round(scanScreen.y1*100)+'%'):'TV screen fills the photo');
  const band=findYellowRowBand(img);
  if(band){
   status.textContent='Reading your highlighted row…';
@@ -833,7 +957,7 @@ async function scanBoxScorePhoto(file){
   const cropCanvasHeight=cropYellowRow(img,band).height;
   cropLines.sort((a,b)=>Math.abs(a.centerY-cropCanvasHeight/2)-Math.abs(b.centerY-cropCanvasHeight/2));
   for(const line of cropLines){
-   const row=rowFromLine(line.text);
+   const row=rowFromLine(line.text)||rowFromStatTokens(line.text.replace(/.*?Moreta/i,''));
    if(row){parsed.row=row;break;}
   }
   if(!parsed.row){
@@ -851,6 +975,91 @@ async function scanBoxScorePhoto(file){
   parsed={...got,...parsed,row:parsed.row||got.row,opponent:parsed.opponent||got.opponent,teamScore:parsed.teamScore??got.teamScore,oppScore:parsed.oppScore??got.oppScore,date:parsed.date||got.date};
   if(parsed.row&&parsed.opponent&&parsed.teamScore!=null)break;
  }
+ // Zoom all around the picture: over the teams and total score at the top,
+ // and over the table to read the stats after ONLY the "R. Moreta" name.
+ const zoomRegions=[
+  ['Zoom left panel teams and quarters',0,0.36,0,0.72,false],
+  ['Zoom left quarter scores',0,0.36,0.35,0.62,false],
+  ['Zoom teams and total score',0,1,0,0.45,false],
+  ['Zoom top-right score',0.3,1,0,0.45,false],
+  ['Zoom headline',0,0.45,0.05,0.45,false],
+  ['Zoom score bug',0.2,0.9,0,0.35,false],
+  ['Zoom screen no ticker',0,1,0,0.92,false],
+  ['Zoom top inverted',0,1,0,0.45,true] ];
+ const zoomTexts=[];let quarterFound=false;
+ for(const [label,x0,x1,y0,y1,invert] of zoomRegions){
+  // Stop zooming as soon as everything is found. The Box Score page has
+  // no date, so quarter rows found = done, no hunting for a date.
+  if(parsed.opponent&&parsed.teamScore!=null&&parsed.oppScore!=null&&(parsed.date||quarterFound))break;
+  status.textContent='Zooming in over the teams and total score…';
+  const {data}=await Tesseract.recognize(prepZoomCanvas(img,x0,x1,y0,y1,invert),'eng',{tessedit_pageseg_mode:'6'});
+  debugTexts.push(label+': '+data.text);
+  zoomTexts.push(data.text);
+  if(label.includes('left')){
+   const q=parseQuarterRows(data.text);
+   if(q){
+    debugTexts.push('Quarter rows: opponent '+q.oppScore+(q.teamScore!=null?', Nets '+q.teamScore:''));
+    parsed.oppScore=q.oppScore;
+    if(q.teamScore!=null){parsed.teamScore=q.teamScore;quarterFound=true;}
+   }
+  }
+  for(const got of [parseBoxScoreText(data.text),parseBoxScoreText(zoomTexts.join('\n'))]){
+   if(!parsed.opponent&&got.opponent)parsed.opponent=got.opponent;
+   if(parsed.teamScore==null&&got.teamScore!=null)parsed.teamScore=got.teamScore;
+   if(parsed.oppScore==null&&got.oppScore!=null)parsed.oppScore=got.oppScore;
+   if(!parsed.date&&got.date)parsed.date=got.date;
+  }
+ }
+ // Stats after ONLY the "R. Moreta" name: zoom over the table, find his
+ // name, and take only the numbers on that same line to the right of it.
+ const tableRegions=[
+  ['Zoom table tight',0.3,1,0.05,0.85,false],
+  ['Zoom starters',0.3,1,0.08,0.5,false],
+  ['Zoom table',0,1,0,0.9,false],
+  ['Zoom table upper',0,1,0,0.6,false],
+  ['Zoom table tight inverted',0.3,1,0.05,0.85,true],
+  ['Zoom table inverted',0,1,0,0.9,true] ];
+ let nameRow=null;
+ const rowMathOk=parsed.row&&(()=>{const f=parsed.row.fg.split('-').map(Number),t=parsed.row.tp.split('-').map(Number),ft=parsed.row.ft.split('-').map(Number);return parsed.row.pts===2*(f[0]-t[0])+3*t[0]+ft[0];})();
+ // Always zoom the table at least once for the stats after "R. Moreta";
+ // the extra table zooms only run if that first look misses his line.
+ for(const [label,x0,x1,y0,y1,invert] of rowMathOk?tableRegions.slice(0,1):tableRegions){
+  status.textContent='Zooming in on R. Moreta…';
+  const {data}=await Tesseract.recognize(prepZoomCanvas(img,x0,x1,y0,y1,invert),'eng',{tessedit_pageseg_mode:'6'});
+  debugTexts.push(label+': '+data.text);
+  const words=data.words||[];
+  const nameWord=words.find(w=>/moreta|moretta|morefa|morata|morela/i.test(w.text));
+  if(nameWord){
+   const nameCenterY=(nameWord.bbox.y0+nameWord.bbox.y1)/2;
+   const lineHeight=Math.max(10,nameWord.bbox.y1-nameWord.bbox.y0);
+   const lineWords=words
+    .filter(w=>w.bbox.x0>=nameWord.bbox.x1&&Math.abs((w.bbox.y0+w.bbox.y1)/2-nameCenterY)<lineHeight*0.8)
+    .sort((a,b)=>a.bbox.x0-b.bbox.x0);
+   const lineText=lineWords.map(w=>w.text).join(' ');
+   debugTexts.push('After R. Moreta: '+lineText);
+   nameRow=rowFromStatTokens(lineText);
+   if(!nameRow){
+    const m=String(data.text).match(/Moreta|Moretta|Morefa|Morata|Morela/i);
+    if(m){
+     const after=String(data.text).slice(m.index+m[0].length).split(/\n/)[0];
+     debugTexts.push('After R. Moreta (text line): '+after);
+     nameRow=rowFromStatTokens(after);
+    }
+   }
+   if(nameRow)break;
+  }else{
+   debugTexts.push('R. Moreta name not found as a word in '+label);
+   // Fallback within the zoomed table text: numbers right after his name.
+   const m=String(data.text).match(/Moreta|Moretta|Morefa|Morata|Morela/i);
+   if(m){
+    const after=String(data.text).slice(m.index+m[0].length).split(/\n/)[0];
+    debugTexts.push('After R. Moreta: '+after);
+    nameRow=rowFromStatTokens(after);
+    if(nameRow)break;
+   }
+  }
+ }
+ if(nameRow)parsed.row=nameRow;
  URL.revokeObjectURL(url);
  document.getElementById('scanDebug').style.display='';
  document.getElementById('scanDebugText').textContent=debugTexts.join('\n--- second look ---\n');
