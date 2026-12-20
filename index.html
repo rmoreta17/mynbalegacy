@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#050505">
 <title>Rafael Moreta | MyNBA Career Archive</title>
 <style>
@@ -228,6 +228,9 @@ dialog.game-modal{max-width:min(560px,calc(100% - 24px));max-height:94dvh}
 .result-w{color:#35d461;font-weight:800}
 .result-l{color:#ff4d4d;font-weight:800}
 .milestone-highlight{outline:2px solid #fff;outline-offset:2px;background:#24282c!important}
+#nextStatBar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:none;justify-content:flex-end;gap:6px;padding:6px 10px calc(6px + env(safe-area-inset-bottom));background:#171a1df2;border-top:1px solid #3a4046;backdrop-filter:blur(8px)}
+#nextStatBar button{background:#f4f4f4;color:#080808;border:0;border-radius:8px;padding:7px 16px;font-size:14px;font-weight:800;cursor:pointer}
+#nextStatBar .prev-stat{background:#2a2f34;color:#f5f5f5}
 </style>
 </head>
 <body>
@@ -346,6 +349,7 @@ dialog.game-modal{max-width:min(560px,calc(100% - 24px));max-height:94dvh}
 </main>
 <dialog id="gameModal" class="game-modal" aria-labelledby="gameModalTitle"><div class="game-modal-card"><button class="secondary modal-close" type="button" onclick="closeGameModal()">Close ✕</button><h2 id="gameModalTitle">Game Box Score</h2><div id="gameModalContent"></div></div></dialog>
 <footer>RAFAEL MORETA • MYNBA CAREER ARCHIVE • BROOKLYN NETS</footer>
+<div id="nextStatBar"><button type="button" class="prev-stat" id="prevStatBtn">‹ Prev</button><button type="button" id="nextStatBtn">Next ›</button></div>
 <script>
 const KEY='rafaelMoretaMyNBACareerArchiveV1';
 let data={games:[],awards:[],playoffs:[],records:[],ovr:79};
@@ -562,11 +566,12 @@ let armedDelete=null,armedDeleteTimer=null;
 function confirmDelete(btn,fn){if(armedDelete===btn){clearTimeout(armedDeleteTimer);armedDelete=null;fn();return;}if(armedDelete)armedDelete.textContent='Delete';armedDelete=btn;btn.textContent='Tap again to delete';clearTimeout(armedDeleteTimer);armedDeleteTimer=setTimeout(()=>{if(armedDelete===btn){btn.textContent='Delete';armedDelete=null;}},3000);}
 function deleteGame(i){data.games.splice(i,1);if(editing.games===i)cancelEdit('games');save();renderAll()}
 function deleteItem(id,i){const map={awardList:'awards',awards:'awards',playoffList:'playoffs',milestoneList:'records',recordList:'records'};const key=map[id];if(key){data[key].splice(i,1);if(editing[key]===i)cancelEdit(key);save();renderAll()}}
-function showTab(tab){
+function showTab(tab,restore=false){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
  document.querySelectorAll('main section').forEach(section=>section.classList.toggle('hidden',section.id!==tab));
  if(tab==='gamelog'&&!gameLogSeriesFilter) renderGames();
- window.scrollTo({top:0,behavior:'smooth'});
+ try{localStorage.setItem('mynbaLegacyCurrentTab',tab)}catch(e){}
+ if(!restore)window.scrollTo({top:0,behavior:'smooth'});
 }
  document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
  document.getElementById('openGameLog').addEventListener('click',()=>showTab('gamelog'));
@@ -1246,7 +1251,44 @@ function editOVR(){
 ovrEl.addEventListener('click',editOVR);
 ovrEl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();editOVR();}});
 
+// Next button bar above the number pad: jump stat to stat without tapping boxes.
+(function(){
+ const order=['game','teamScore','oppScore','min','pts','reb','ast','stl','blk','tov','pf','fg','tp','ft'];
+ const form=document.getElementById('gameForm'),bar=document.getElementById('nextStatBar');
+ const nextBtn=document.getElementById('nextStatBtn'),prevBtn=document.getElementById('prevStatBtn');
+ let current=null;
+ const fields=()=>order.map(n=>form.elements[n]).filter(Boolean);
+ fields().forEach(f=>f.setAttribute('enterkeyhint','next'));
+ function update(){
+  if(!current){bar.style.display='none';return;}
+  bar.style.display='flex';
+  const i=order.indexOf(current.name);
+  nextBtn.textContent=i>=order.length-1?'Done':'Next ›';
+  prevBtn.style.display=i<=0?'none':'';
+ }
+ form.addEventListener('focusin',e=>{if(order.includes(e.target.name)){current=e.target;update();}});
+ form.addEventListener('focusout',()=>{setTimeout(()=>{if(!order.includes(document.activeElement?.name)){current=null;update();}},60);});
+ form.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&order.includes(e.target.name)){e.preventDefault();go(1);}
+ });
+ function go(dir){
+  if(!current)return;
+  const i=order.indexOf(current.name)+dir;
+  if(i<0)return;
+  if(i>=order.length){current.blur();current=null;update();return;}
+  const target=form.elements[order[i]];
+  target.focus();target.select?.();
+  target.scrollIntoView({block:'center',behavior:'smooth'});
+ }
+ // pointerdown + preventDefault keeps the keyboard open while tapping Next
+ nextBtn.addEventListener('pointerdown',e=>{e.preventDefault();go(1);});
+ prevBtn.addEventListener('pointerdown',e=>{e.preventDefault();go(-1);});
+})();
 load();renderAll();
+try{
+ const savedTab=localStorage.getItem('mynbaLegacyCurrentTab');
+ if(savedTab&&document.getElementById(savedTab))showTab(savedTab,true);
+}catch(e){}
 </script>
 </body>
 </html>
