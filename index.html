@@ -474,7 +474,12 @@ function renderRecords(){
  const games=Array.isArray(data.games)?data.games:[];
  const typeOf=g=>normalizeGameType(g.gameType||g.phase||'Regular Season');
  const career=games.filter(g=>countsTowardCareerStats(g)&&!['All-Star','Olympic Games'].includes(typeOf(g)));
- const cards=[['CAREER RECORD',career],['ALL-STAR RECORD',games.filter(g=>typeOf(g)==='All-Star')],['NBA CUP FINALS RECORD',games.filter(g=>typeOf(g)==='NBA Cup Finals')],['OLYMPIC GAMES RECORD',games.filter(g=>typeOf(g)==='Olympic Games')]];
+ const scope=document.getElementById('scopeFilter')?.value||'All';
+ const labels={'Regular Season':'REGULAR SEASON RECORD','NBA Cup':'NBA CUP RECORD','NBA Cup Finals':'NBA CUP FINALS RECORD','All-Star':'ALL-STAR RECORD','Play-In':'PLAY-IN RECORD','East First Round':'FIRST ROUND RECORD','East Semi Finals':'SEMI FINALS RECORD','East Conference Finals':'CONFERENCE FINALS RECORD','NBA Finals':'NBA FINALS RECORD','Playoffs':'PLAYOFFS RECORD','Olympic Games':'OLYMPIC GAMES RECORD'};
+ const allScopes=['Play-In','Regular Season','Playoffs','NBA Cup','East First Round','NBA Cup Finals','East Semi Finals','All-Star','East Conference Finals','Olympic Games','NBA Finals'];
+ const cards=scope==='All'
+  ?[['CAREER RECORD',career],...allScopes.map(s=>[labels[s],games.filter(g=>matchesScope(g,s))])]
+  :[[labels[scope]||'RECORD',games.filter(g=>matchesScope(g,scope))]];
  el.innerHTML=cards.map(([label,list])=>card(label,winLossRecord(list))).join('');
 }
 function parseMadeAttempted(value){
