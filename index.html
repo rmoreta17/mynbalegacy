@@ -1548,6 +1548,7 @@ document.getElementById('clearSearch')?.addEventListener('click', ()=>{
 document.getElementById('searchQuery')?.addEventListener('keydown', e=>{ if(e.key==='Enter'){runSearch();e.target.blur();} });
 
 
+['searchQuery','topSearch'].forEach(id=>document.getElementById(id)?.addEventListener('focus',e=>e.target.select()));
 document.getElementById('topSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){const q=e.target.value;document.getElementById('searchQuery').value=q;showTab('search');runSearch();e.target.blur();}});
 const ovrEl=document.getElementById('ovrDisplay');
 function editOVR(){
