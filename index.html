@@ -530,99 +530,75 @@ function openMilestoneGame(index){
 }
 let suppressMilestoneClick=false;
 function initMilestoneDrag(el){
- el.querySelectorAll('.milestone-choice').forEach(item=>{
-  item.addEventListener('pointerdown',e=>{
-   if(e.target.closest('button'))return;
-   const startX=e.clientX,startY=e.clientY;
-   let dragging=false;
-   const timer=setTimeout(()=>{
-    dragging=true;
-    item.classList.add('milestone-dragging');
-    try{item.setPointerCapture(e.pointerId)}catch(err){}
-    if(navigator.vibrate)navigator.vibrate(30);
-   },300);
-   const blockScroll=ev=>{if(dragging)ev.preventDefault();};
-   item.addEventListener('touchmove',blockScroll,{passive:false});
-   const move=ev=>{
-    if(!dragging){
-     if(Math.hypot(ev.clientX-startX,ev.clientY-startY)>10){clearTimeout(timer);cleanup();}
-     return;
-    }
-    ev.preventDefault();
-    const siblings=[...el.querySelectorAll('.milestone-choice:not(.milestone-dragging)')];
-    const after=siblings.find(s=>{const r=s.getBoundingClientRect();return ev.clientY<r.top+r.height/2});
-    if(after)el.insertBefore(item,after);else el.appendChild(item);
-   };
-   const up=()=>{
-    clearTimeout(timer);cleanup();
-    if(!dragging)return;
-    item.classList.remove('milestone-dragging');
-    suppressMilestoneClick=true;
-    setTimeout(()=>suppressMilestoneClick=false,300);
-    const order=[...el.querySelectorAll('.milestone-choice')].map(n=>Number(n.id.replace('milestone-','')));
-    data.records=order.reverse().map(i=>data.records[i]);
-    save();renderMilestones();
-   };
-   const cleanup=()=>{
-    item.removeEventListener('touchmove',blockScroll);
-    item.removeEventListener('pointermove',move);
-    item.removeEventListener('pointerup',up);
-    item.removeEventListener('pointercancel',up);
-   };
-   item.addEventListener('pointermove',move);
-   item.addEventListener('pointerup',up);
-   item.addEventListener('pointercancel',up);
-  });
-  item.addEventListener('contextmenu',e=>e.preventDefault());
-  item.addEventListener('click',e=>{
-   if(suppressMilestoneClick){e.stopPropagation();e.preventDefault();}
-  },true);
+ initItemDrag(el,'.milestone-choice',nodes=>{
+  const order=nodes.map(n=>Number(n.id.replace('milestone-','')));
+  data.records=order.reverse().map(i=>data.records[i]);
+  save();renderMilestones();
  });
 }
-
 let suppressDragClick=false;
 function initItemDrag(el,selector,onDrop){
  el.querySelectorAll(selector).forEach(item=>{
   item.addEventListener('pointerdown',e=>{
    if(e.target.closest('button'))return;
    const startX=e.clientX,startY=e.clientY;
-   let dragging=false;
+   let dragging=false,placeholder=null,rect=null;
    const timer=setTimeout(()=>{
     dragging=true;
+    rect=item.getBoundingClientRect();
+    placeholder=document.createElement('div');
+    placeholder.style.height=rect.height+'px';
+    placeholder.style.border='2px dashed #4a5158';
+    placeholder.style.borderRadius='12px';
+    item.after(placeholder);
     item.classList.add('item-dragging');
+    item.style.position='fixed';
+    item.style.left=rect.left+'px';
+    item.style.top=rect.top+'px';
+    item.style.width=rect.width+'px';
+    item.style.margin='0';
+    item.style.pointerEvents='none';
     try{item.setPointerCapture(e.pointerId)}catch(err){}
     if(navigator.vibrate)navigator.vibrate(30);
    },300);
    const blockScroll=ev=>{if(dragging)ev.preventDefault();};
    item.addEventListener('touchmove',blockScroll,{passive:false});
+   document.addEventListener('touchmove',blockScroll,{passive:false});
    const move=ev=>{
     if(!dragging){
      if(Math.hypot(ev.clientX-startX,ev.clientY-startY)>10){clearTimeout(timer);cleanup();}
      return;
     }
     ev.preventDefault();
+    item.style.top=(rect.top+(ev.clientY-startY))+'px';
     const siblings=[...el.querySelectorAll(selector+':not(.item-dragging)')];
     const after=siblings.find(s=>{const r=s.getBoundingClientRect();return ev.clientY<r.top+r.height/2});
-    if(after)el.insertBefore(item,after);
-    else{const last=siblings[siblings.length-1];if(last)last.after(item);else el.appendChild(item);}
+    if(after)el.insertBefore(placeholder,after);
+    else{const last=siblings[siblings.length-1];if(last)last.after(placeholder);else el.appendChild(placeholder);}
+    if(ev.clientY>window.innerHeight-70)window.scrollBy(0,12);
+    else if(ev.clientY<70)window.scrollBy(0,-12);
    };
    const up=()=>{
     clearTimeout(timer);cleanup();
     if(!dragging)return;
+    placeholder.before(item);
+    placeholder.remove();
     item.classList.remove('item-dragging');
+    item.style.position='';item.style.left='';item.style.top='';item.style.width='';item.style.margin='';item.style.pointerEvents='';
     suppressDragClick=true;
     setTimeout(()=>suppressDragClick=false,300);
     onDrop([...el.querySelectorAll(selector)]);
    };
    const cleanup=()=>{
     item.removeEventListener('touchmove',blockScroll);
-    item.removeEventListener('pointermove',move);
-    item.removeEventListener('pointerup',up);
-    item.removeEventListener('pointercancel',up);
+    document.removeEventListener('touchmove',blockScroll);
+    document.removeEventListener('pointermove',move);
+    document.removeEventListener('pointerup',up);
+    document.removeEventListener('pointercancel',up);
    };
-   item.addEventListener('pointermove',move);
-   item.addEventListener('pointerup',up);
-   item.addEventListener('pointercancel',up);
+   document.addEventListener('pointermove',move);
+   document.addEventListener('pointerup',up);
+   document.addEventListener('pointercancel',up);
   });
   item.addEventListener('contextmenu',e=>e.preventDefault());
   item.addEventListener('click',e=>{
