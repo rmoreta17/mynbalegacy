@@ -305,6 +305,7 @@ dialog.game-modal{max-width:min(560px,calc(100% - 24px));max-height:94dvh}
     <label>Blocks<input name="blk" type="number" inputmode="numeric" pattern="[0-9]*" min="0"></label>
     <label>Turnovers<input name="tov" type="number" inputmode="numeric" pattern="[0-9]*" min="0"></label>
     <label>Fouls<input name="pf" type="number" inputmode="numeric" pattern="[0-9]*" min="0"></label>
+    <label>Plus/Minus<input name="pm" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <label>FG<input name="fg" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <label>3PT<input name="tp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <label>FT<input name="ft" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
@@ -312,7 +313,7 @@ dialog.game-modal{max-width:min(560px,calc(100% - 24px));max-height:94dvh}
    <div class="form-actions"><button class="action" type="submit" id="gameSubmit">Save Game</button><button class="secondary" type="button" id="cancelEditGame" style="display:none">Cancel Edit</button><button class="secondary" type="button" id="refillLastGame">Refill Last Game</button><button class="secondary" type="reset">Clear Form</button></div>
   </form>
  </div>
- <div class="panel"><h3 style="margin-top:0">Box Score</h3><div class="table-wrap boxscore-wrap"><table><thead><tr><th>Season</th><th>Game #</th><th>Date</th><th>Game Type</th><th>Opponent</th><th>Score</th><th>W/L</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TOV</th><th>PF</th><th>FG M - A<br>FG%</th><th>3PT M - A<br>3PT%</th><th>FT M - A<br>FT%</th><th></th></tr></thead><tbody id="gameRows"></tbody></table></div><div class="toolbar" style="margin-top:16px"><button class="secondary" id="exportData">Export Backup</button><label class="secondary" style="display:inline-flex;align-items:center;gap:8px">Import Backup<input id="importData" type="file" accept="application/json" style="max-width:180px;padding:0;border:0"></label></div></div>
+ <div class="panel"><h3 style="margin-top:0">Box Score</h3><div class="table-wrap boxscore-wrap"><table><thead><tr><th>Season</th><th>Game #</th><th>Date</th><th>Game Type</th><th>Opponent</th><th>Score</th><th>W/L</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TOV</th><th>PF</th><th>+/-</th><th>FG M - A<br>FG%</th><th>3PT M - A<br>3PT%</th><th>FT M - A<br>FT%</th><th></th></tr></thead><tbody id="gameRows"></tbody></table></div><div class="toolbar" style="margin-top:16px"><button class="secondary" id="exportData">Export Backup</button><label class="secondary" style="display:inline-flex;align-items:center;gap:8px">Import Backup<input id="importData" type="file" accept="application/json" style="max-width:180px;padding:0;border:0"></label></div></div>
 </section>
 
 <section id="seasons" class="hidden">
@@ -349,7 +350,7 @@ dialog.game-modal{max-width:min(560px,calc(100% - 24px));max-height:94dvh}
   <button class="secondary" type="button" id="clearSearch">Clear</button></div>
   <div id="searchSummary" style="margin:18px 0"></div>
   <div class="table-wrap boxscore-wrap"><table><thead><tr>
-   <th>Season</th><th>Game #</th><th>Date</th><th>Game Type</th><th>Opponent</th><th>Score</th><th>W/L</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TOV</th><th>PF</th><th>FG M - A<br>FG%</th><th>3PT M - A<br>3PT%</th><th>FT M - A<br>FT%</th>
+   <th>Season</th><th>Game #</th><th>Date</th><th>Game Type</th><th>Opponent</th><th>Score</th><th>W/L</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TOV</th><th>PF</th><th>+/-</th><th>FG M - A<br>FG%</th><th>3PT M - A<br>3PT%</th><th>FT M - A<br>FT%</th>
   </tr></thead><tbody id="searchRows"></tbody></table></div>
  </div>
 </section>
@@ -366,7 +367,7 @@ function load(){try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(err){alert('Your browser could not save this archive. Please export a backup before closing this page.');return false}}
 const num=(g,k)=>Number(g[k]||0);
 function aggregate(games){
- const keys=['pts','reb','ast','stl','blk','pf','tov','fgm','fga','tpm','tpa','ftm','fta','min','teamScore','oppScore'];
+ const keys=['pts','reb','ast','stl','blk','pf','tov','pm','fgm','fga','tpm','tpa','ftm','fta','min','teamScore','oppScore'];
  const a={games:games.length};keys.forEach(k=>a[k]=games.reduce((s,g)=>s+num(g,k),0));
  a.dd=games.filter(g=>{
    const cats=[num(g,'pts'),num(g,'reb'),num(g,'ast'),num(g,'stl'),num(g,'blk')];
@@ -395,8 +396,8 @@ function renderDashboard(){
  const scope=document.getElementById('scopeFilter')?.value||'All';
  const filter=document.getElementById('seasonFilter'),old=filter.value;filter.innerHTML='<option value="All">All Seasons</option>'+seasons().map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');if(old&&[...filter.options].some(o=>o.value===old))filter.value=old;
  const selected=filter.value||'2027-28 (S1)',games=(Array.isArray(data.games)?data.games:[]).filter(g=>g&&(selected==='All'||String(g.season||'2027-28 (S1)')===selected)&&matchesScope(g,scope)),a=aggregate(games),n=a.games;
- const totals=[['GAMES',a.games],['POINTS',fmtMain(a.pts)],['REBOUNDS',fmtMain(a.reb)],['ASSISTS',fmtMain(a.ast)],['STEALS',fmtMain(a.stl)],['BLOCKS',fmtMain(a.blk)],['FG%',`${a.fgm} - ${a.fga} / ${pct(a.fgm,a.fga)}`]];
- const right=[['POINTS / GAME',avg(a.pts,n)],['REBOUNDS / GAME',avg(a.reb,n)],['ASSISTS / GAME',avg(a.ast,n)],['STEALS / GAME',avg(a.stl,n)],['BLOCKS / GAME',avg(a.blk,n)],['3 POINTERS MADE',a.tpm],['3PT%',`${a.tpm} - ${a.tpa} / ${pct(a.tpm,a.tpa)}`]];
+ const totals=[['GAMES',a.games],['POINTS',fmtMain(a.pts)],['REBOUNDS',fmtMain(a.reb)],['ASSISTS',fmtMain(a.ast)],['STEALS',fmtMain(a.stl)],['BLOCKS',fmtMain(a.blk)],['PLUS/MINUS',pmTotalHtml(a.pm)],['FG%',`${a.fgm} - ${a.fga} / ${pct(a.fgm,a.fga)}`]];
+ const right=[['POINTS / GAME',avg(a.pts,n)],['REBOUNDS / GAME',avg(a.reb,n)],['ASSISTS / GAME',avg(a.ast,n)],['STEALS / GAME',avg(a.stl,n)],['BLOCKS / GAME',avg(a.blk,n)],['+/- / GAME',avg(a.pm,n)],['3 POINTERS MADE',a.tpm],['3PT%',`${a.tpm} - ${a.tpa} / ${pct(a.tpm,a.tpa)}`]];
  document.getElementById('statsGrid').innerHTML=totals.map((x,i)=>card(x[0],x[1])+card(right[i][0],right[i][1])).join('');
  document.getElementById('doubleGrid').innerHTML=card('FT%',`${a.ftm} - ${a.fta} / ${pct(a.ftm,a.fta)}`)+card('DOUBLE-DOUBLES',a.dd)+card('TRIPLE-DOUBLES',a.td);
  document.getElementById('ovrDisplay').textContent=data.ovr??79;
@@ -408,8 +409,12 @@ function teamNameHtml(name){
  if(words.length<2)return esc(name);
  return `<span class="team-line">${esc(words[0])}</span><span class="team-line">${esc(words.slice(1).join(' '))}</span>`;
 }
+function pmText(g){if(g.pm===undefined||g.pm===null||g.pm==='')return '—';const n=Number(g.pm)||0;return n>0?'+'+n:''+n}
+function pmTotalText(n){return n>0?'+'+n:''+n}
+function pmHtml(g){const t=pmText(g);if(t==='—')return t;const n=Number(g.pm)||0;return n>0?`<span class="result-w">${t}</span>`:n<0?`<span class="result-l">${t}</span>`:t}
+function pmTotalHtml(n){const t=pmTotalText(n);return n>0?`<span class="result-w">${t}</span>`:n<0?`<span class="result-l">${t}</span>`:t}
 function boxScoreRow(g,i,actions){
- return `<tr onclick="openGameModal(${i})"><td>${esc(g.season)}</td><td>${esc(g.game||i+1)}</td><td>${formatDateCell(g.date)}</td><td>${esc(normalizeGameType(g.gameType||g.phase||'Regular Season'))}</td><td>${teamNameHtml(g.opponent)}</td><td>${scoreText(g)}</td><td>${resultHtml(g)}</td><td>${num(g,'pts')}</td><td>${num(g,'reb')}</td><td>${num(g,'ast')}</td><td>${num(g,'stl')}</td><td>${num(g,'blk')}</td><td>${num(g,'tov')}</td><td>${num(g,'pf')}</td><td>${num(g,'fgm')} - ${num(g,'fga')} / ${pct(num(g,'fgm'),num(g,'fga'))}</td><td>${num(g,'tpm')} - ${num(g,'tpa')} / ${pct(num(g,'tpm'),num(g,'tpa'))}</td><td>${num(g,'ftm')} - ${num(g,'fta')} / ${pct(num(g,'ftm'),num(g,'fta'))}</td>${actions?`<td><button class="secondary small-delete" onclick="event.stopPropagation();editGame(${i})">Edit</button> <button class="secondary small-delete" onclick="event.stopPropagation();confirmDelete(this,()=>deleteGame(${i}))">Delete</button></td>`:''}</tr>`;
+ return `<tr onclick="openGameModal(${i})"><td>${esc(g.season)}</td><td>${esc(g.game||i+1)}</td><td>${formatDateCell(g.date)}</td><td>${esc(normalizeGameType(g.gameType||g.phase||'Regular Season'))}</td><td>${teamNameHtml(g.opponent)}</td><td>${scoreText(g)}</td><td>${resultHtml(g)}</td><td>${num(g,'pts')}</td><td>${num(g,'reb')}</td><td>${num(g,'ast')}</td><td>${num(g,'stl')}</td><td>${num(g,'blk')}</td><td>${num(g,'tov')}</td><td>${num(g,'pf')}</td><td>${pmHtml(g)}</td><td>${num(g,'fgm')} - ${num(g,'fga')} / ${pct(num(g,'fgm'),num(g,'fga'))}</td><td>${num(g,'tpm')} - ${num(g,'tpa')} / ${pct(num(g,'tpm'),num(g,'tpa'))}</td><td>${num(g,'ftm')} - ${num(g,'fta')} / ${pct(num(g,'ftm'),num(g,'fta'))}</td>${actions?`<td><button class="secondary small-delete" onclick="event.stopPropagation();editGame(${i})">Edit</button> <button class="secondary small-delete" onclick="event.stopPropagation();confirmDelete(this,()=>deleteGame(${i}))">Delete</button></td>`:''}</tr>`;
 }
 function renderGames(){
  const rows=document.getElementById('gameRows');const visible=data.games.map((g,i)=>({g,i})).reverse().filter(({g})=>!gameLogSeriesFilter||(String(g.season)===gameLogSeriesFilter.season&&String(g.gameType||g.phase||'')===gameLogSeriesFilter.round&&String(g.opponent||'')===gameLogSeriesFilter.opponent));document.getElementById('gameCount').textContent=visible.length+' games recorded'+(gameLogSeriesFilter?' in selected series':'');const clearBtn=document.getElementById('clearSeriesFilter');if(clearBtn)clearBtn.style.display=gameLogSeriesFilter?'inline-block':'none';
@@ -418,7 +423,7 @@ function renderGames(){
 function openGameModal(i){
  const g=data.games[i];if(!g)return;
  document.getElementById('gameModalTitle').textContent=`Game #${g.game||i+1} • ${g.date||'Date not entered'} vs. ${g.opponent||'Opponent'}`;
- const stats=[['PTS',num(g,'pts')],['REB',num(g,'reb')],['AST',num(g,'ast')],['STL',num(g,'stl')],['BLK',num(g,'blk')],['3PM',num(g,'tpm')],['TOV',num(g,'tov')],['PF',num(g,'pf')],['FG%',`${num(g,'fgm')} - ${num(g,'fga')} / ${pct(num(g,'fgm'),num(g,'fga'))}`],['3PT%',`${num(g,'tpm')} - ${num(g,'tpa')} / ${pct(num(g,'tpm'),num(g,'tpa'))}`],['FT%',`${num(g,'ftm')} - ${num(g,'fta')} / ${pct(num(g,'ftm'),num(g,'fta'))}`],['MIN',num(g,'min')]];
+ const stats=[['MIN',num(g,'min')],['PTS',num(g,'pts')],['REB',num(g,'reb')],['AST',num(g,'ast')],['STL',num(g,'stl')],['BLK',num(g,'blk')],['TOV',num(g,'tov')],['PF',num(g,'pf')],['+/-',pmHtml(g)],['FG%',`${num(g,'fgm')} - ${num(g,'fga')} / ${pct(num(g,'fgm'),num(g,'fga'))}`],['3PT%',`${num(g,'tpm')} - ${num(g,'tpa')} / ${pct(num(g,'tpm'),num(g,'tpa'))}`],['FT%',`${num(g,'ftm')} - ${num(g,'fta')} / ${pct(num(g,'ftm'),num(g,'fta'))}`]];
  document.getElementById('gameModalContent').innerHTML=`<p class="score-line">${scoreText(g)==='—'?'':`Final: ${scoreText(g)}`}</p><p class="muted game-meta">${esc(g.season)} • ${esc(normalizeGameType(g.gameType||g.phase||'Regular Season'))} • ${resultHtml(g)}</p><div class="boxscore-grid">${stats.map(x=>`<div class="boxscore-stat"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join('')}</div>`;
  const modal=document.getElementById('gameModal');if(typeof modal.showModal==='function'){if(!modal.open)modal.showModal()}else{modal.setAttribute('open','');}
 }
@@ -685,7 +690,7 @@ const EDIT_UI={games:['gameForm','gameSubmit','cancelEditGame','Save Game'],awar
 function setEditing(key,i){editing[key]=i;const[,submitId,cancelId,defaultText]=EDIT_UI[key];document.getElementById(submitId).textContent=i==null?defaultText:'Save Changes';document.getElementById(cancelId).style.display=i==null?'none':'';if(key==='games')document.getElementById('gameFormTitle').textContent=i==null?'Add a Game':'Edit Game';}
 function cancelEdit(key){document.getElementById(EDIT_UI[key][0]).reset();setEditing(key,null);}
 function startEdit(key,i,tab,values){const form=document.getElementById(EDIT_UI[key][0]);Object.entries(values).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v??''});setEditing(key,i);showTab(tab);form.scrollIntoView({behavior:'smooth',block:'start'});}
-function editGame(i){const g=data.games[i];if(!g)return;startEdit('games',i,'gamelog',{date:g.date||'',season:g.season||'',game:g.game??'',gameType:normalizeGameType(g.gameType||g.phase||'Regular Season'),opponent:g.opponent||'',result:String(g.result||'W').toUpperCase().startsWith('L')?'L':'W',teamScore:g.teamScore??'',oppScore:g.oppScore??'',min:g.min??'',pts:g.pts??'',reb:g.reb??'',ast:g.ast??'',stl:g.stl??'',blk:g.blk??'',tov:g.tov??'',pf:g.pf??'',fg:`${num(g,'fgm')}-${num(g,'fga')}`,tp:`${num(g,'tpm')}-${num(g,'tpa')}`,ft:`${num(g,'ftm')}-${num(g,'fta')}`});}
+function editGame(i){const g=data.games[i];if(!g)return;startEdit('games',i,'gamelog',{date:g.date||'',season:g.season||'',game:g.game??'',gameType:normalizeGameType(g.gameType||g.phase||'Regular Season'),opponent:g.opponent||'',result:String(g.result||'W').toUpperCase().startsWith('L')?'L':'W',teamScore:g.teamScore??'',oppScore:g.oppScore??'',min:g.min??'',pts:g.pts??'',reb:g.reb??'',ast:g.ast??'',stl:g.stl??'',blk:g.blk??'',tov:g.tov??'',pf:g.pf??'',pm:g.pm??'',fg:`${num(g,'fgm')}-${num(g,'fga')}`,tp:`${num(g,'tpm')}-${num(g,'tpa')}`,ft:`${num(g,'ftm')}-${num(g,'fta')}`});}
 function editAward(i){const x=data.awards[i];if(!x)return;startEdit('awards',i,'awards',{season:x.season||'',award:normalizeAwardName(x.award),details:x.details||''});}
 function editMilestone(i){const x=data.records[i];if(!x)return;startEdit('records',i,'milestones',{achievement:x.achievement||'',date:x.date||'',opponent:x.opponent||x.context||''});}
 function editPlayoff(i){const x=data.playoffs[i];if(!x)return;startEdit('playoffs',i,'playoffs',{season:x.season||'',round:x.round||'',opponent:x.opponent||'',result:x.result||'',outcome:x.outcome||''});}
@@ -711,7 +716,7 @@ document.getElementById('gameForm').addEventListener('submit',e=>{
  const fg=parseMadeAttempted(g.fg),tp=parseMadeAttempted(g.tp),ft=parseMadeAttempted(g.ft);
  if(!fg||!tp||!ft){alert('Enter FG, 3PT and FT like 7-16.');return;}
  [g.fgm,g.fga]=fg;[g.tpm,g.tpa]=tp;[g.ftm,g.fta]=ft;delete g.fg;delete g.tp;delete g.ft;
- ['game','teamScore','oppScore','min','pts','reb','ast','stl','blk','pf','tov'].forEach(k=>g[k]=Number(g[k]||0));
+ ['game','teamScore','oppScore','min','pts','reb','ast','stl','blk','pf','tov'].forEach(k=>g[k]=Number(g[k]||0));g.pm=g.pm===''||g.pm==null?'':Number(String(g.pm).replace('+',''))||0;
  if(editing.games!=null&&data.games[editing.games])data.games[editing.games]={...data.games[editing.games],...g};else data.games.push(g);save();e.target.reset();e.target.elements.season.value=g.season;setEditing('games',null);renderAll();showTab('gamelog');
 });
 function bindForm(id,key){document.getElementById(id).addEventListener('submit',e=>{e.preventDefault();const obj=Object.fromEntries(new FormData(e.target).entries());const wasEditing=editing[key]!=null&&!!data[key][editing[key]];if(wasEditing)data[key][editing[key]]={...data[key][editing[key]],...obj};else data[key].push(obj);save();e.target.reset();if(e.target.elements.season)e.target.elements.season.value=wasEditing&&obj.season?obj.season:'2027-28 (S1)';setEditing(key,null);renderAll()})}
@@ -734,7 +739,7 @@ document.getElementById('refillLastGame').addEventListener('click',()=>{
  setEditing('games',null);
  const last=data.games[data.games.length-1];if(!last){alert('Save a game first, then you can refill its stats.');return;}
  const form=document.getElementById('gameForm');
- ['date','game','season','gameType','opponent','result','teamScore','oppScore','min','pts','reb','ast','stl','blk','tov','pf'].forEach(k=>{if(form.elements[k])form.elements[k].value=last[k]??'';});
+ ['date','game','season','gameType','opponent','result','teamScore','oppScore','min','pts','reb','ast','stl','blk','tov','pf','pm'].forEach(k=>{if(form.elements[k])form.elements[k].value=last[k]??'';});
  form.elements.fg.value=`${num(last,'fgm')}-${num(last,'fga')}`;form.elements.tp.value=`${num(last,'tpm')}-${num(last,'tpa')}`;form.elements.ft.value=`${num(last,'ftm')}-${num(last,'fta')}`;
 
 });
@@ -1056,6 +1061,11 @@ function rowFromStatTokens(lineText){
  if(shoot.some(([m,a])=>m>a||a>45))return null;
  if(shoot[1][0]>shoot[0][0]||shoot[1][1]>shoot[0][1])return null;
  const pf=tokens.length>=shootAt+5?Number(tokens[shootAt+4]):0;
+ // Plus/minus is the last column, after OR and FLS, and carries its sign.
+ // Only trust it when OCR actually read the + or -; never guess the sign.
+ let pm=null;
+ const signed=[...String(lineText).replace(/[–—]/g,'-').matchAll(/(?:^|\s)([+-])(\d{1,2})(?=\s|$)/g)];
+ if(signed.length){const last=signed[signed.length-1];const mag=Number(last[2]);const tail=tokens.length>=shootAt+6?Number(tokens[shootAt+5]):null;if(tail===null||tail===mag)pm=last[1]==='-'?-mag:mag;}
  const mathPts=2*(shoot[0][0]-shoot[1][0])+3*shoot[1][0]+shoot[2][0];
  // Remember whether the points as READ matched the shooting math,
  // before correcting a misread points number. A garbled row must not
@@ -1067,7 +1077,7 @@ function rowFromStatTokens(lineText){
  const mathOk=singles[1]==null?mathPts>0:singles[1]===mathPts;
  if(mathPts>0&&singles[1]!==mathPts)singles[1]=mathPts;
  return {min:singles[0],pts:singles[1],reb:singles[2],ast:singles[3],stl:singles[4],blk:singles[5],tov:singles[6],
-  fg:`${shoot[0][0]}-${shoot[0][1]}`,tp:`${shoot[1][0]}-${shoot[1][1]}`,ft:`${shoot[2][0]}-${shoot[2][1]}`,pf:(pf>=0&&pf<=6)?pf:0,mathOk,partial};
+  fg:`${shoot[0][0]}-${shoot[0][1]}`,tp:`${shoot[1][0]}-${shoot[1][1]}`,ft:`${shoot[2][0]}-${shoot[2][1]}`,pf:(pf>=0&&pf<=6)?pf:0,pm,mathOk,partial};
 }
 function rowIsMathOk(row){
  if(!row)return false;
@@ -1104,6 +1114,10 @@ function bestMoretaRow(candidates){
  if(best&&!best.pf){
   const donor=candidates.find(r=>r.pf>0&&r.pts===best.pts&&r.fg===best.fg&&r.tp===best.tp&&r.ft===best.ft);
   if(donor)best.pf=donor.pf;
+ }
+ if(best&&(best.pm===null||best.pm===undefined)){
+  const donor=candidates.find(r=>r.pm!==null&&r.pm!==undefined&&r.pts===best.pts&&r.fg===best.fg&&r.tp===best.tp&&r.ft===best.ft);
+  if(donor)best.pm=donor.pm;
  }
  return best;
 }
@@ -1492,7 +1506,7 @@ async function scanBoxScorePhoto(file){
  if(parsed.row){
   set('min',parsed.row.min,'minutes');set('pts',parsed.row.pts,'points');set('reb',parsed.row.reb,'rebounds');
   set('ast',parsed.row.ast,'assists');set('stl',parsed.row.stl,'steals');set('blk',parsed.row.blk,'blocks');
-  set('tov',parsed.row.tov,'turnovers');set('pf',parsed.row.pf,'fouls');
+  set('tov',parsed.row.tov,'turnovers');set('pf',parsed.row.pf,'fouls');set('pm',parsed.row.pm!=null?(parsed.row.pm>0?'+'+parsed.row.pm:parsed.row.pm):null,'plus/minus');
   set('fg',parsed.row.fg,'FG');set('tp',parsed.row.tp,'3PT');set('ft',parsed.row.ft,'FT');
  }
  set('opponent',parsed.opponent,'opponent');
@@ -1554,6 +1568,10 @@ function parseSearchQuery(q){
  if(m&&months[m[1]])return {type:'month',month:months[m[1]],year:m[2]};
  if(months[q])return {type:'monthname',month:months[q]};
  const shortMonth=q.match(/^(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)\b/);if(shortMonth&&months[shortMonth[1]])return {type:'monthname',month:months[shortMonth[1]]};
+ // Plus/minus filters: "plus"/"+" = positive games, "minus"/"-" = negative, "+/-" = both.
+ if(/^(plus|\+)(\s+games?)?$/.test(q))return {type:'pm',sign:1};
+ if(/^(minus|-)(\s+games?)?$/.test(q))return {type:'pm',sign:-1};
+ if(/^(\+\/-|plus\/minus|plus minus)(\s+games?)?$/.test(q))return {type:'pm',sign:0};
  // Win/loss filters.
  if(/^(wins?|won|victories)(\s+only|\s+games?)?$/.test(q))return {type:'result',result:'W'};
  if(/^(losses?|lost|defeats)(\s+only|\s+games?)?$/.test(q))return {type:'result',result:'L'};
@@ -1631,6 +1649,7 @@ function gameMatches(g,p){
   const actual=perGame[p.stat]?(num(g,perGame[p.stat])):num(g,keys[p.stat]);
   return p.type==='exact'?actual===p.value:actual>=p.min;
  }
+ if(p.type==='pm'){if(g.pm===undefined||g.pm===null||g.pm==='')return false;const n=Number(g.pm)||0;return p.sign===0?n!==0:(p.sign>0?n>0:n<0);}
  if(p.type==='result')return String(g.result||'').toUpperCase().startsWith(p.result);
  return (String(g.date||'')+' '+(g.opponent||'')+' '+(g.season||'')+' '+(g.gameType||'')).toLowerCase().includes(p.value);
 }
@@ -1655,10 +1674,11 @@ function runSearch(){
    ${card('STEALS',fmtMain(a.stl))}${card('BLK / G',avg(a.blk,n))}
    ${card('BLOCKS',fmtMain(a.blk))}${card('3PM',a.tpm)}
    ${card('TURNOVERS',a.tov)}${card('FOULS',a.pf)}
+   ${card('PLUS/MINUS',pmTotalHtml(a.pm))}${card('+/- / G',avg(a.pm,n))}
   </div><p class="small">${matches.length} game${matches.length===1?'':'s'} matched “${esc(q)}”${excludedFromTotals&&!explicitNonCareer?` — totals above exclude ${excludedFromTotals} NBA Cup Finals / Play-In game${excludedFromTotals===1?'':'s'}`:''}</p>`;
  }
  document.getElementById('searchSummary').innerHTML=summary;
- document.getElementById('searchRows').innerHTML=matches.length?matches.map(g=>boxScoreRow(g,data.games.indexOf(g),false)).join(''):'<tr><td colspan="17" class="muted">No matching games.</td></tr>';
+ document.getElementById('searchRows').innerHTML=matches.length?matches.map(g=>boxScoreRow(g,data.games.indexOf(g),false)).join(''):'<tr><td colspan="18" class="muted">No matching games.</td></tr>';
 }
 document.getElementById('runSearch')?.addEventListener('click', runSearch);
 document.getElementById('clearSearch')?.addEventListener('click', ()=>{
@@ -1684,7 +1704,7 @@ ovrEl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventD
 
 // Next button bar above the number pad: jump stat to stat without tapping boxes.
 (function(){
- const order=['game','teamScore','oppScore','min','pts','reb','ast','stl','blk','tov','pf','fg','tp','ft'];
+ const order=['game','teamScore','oppScore','min','pts','reb','ast','stl','blk','tov','pf','pm','fg','tp','ft'];
  const form=document.getElementById('gameForm'),bar=document.getElementById('nextStatBar');
  const nextBtn=document.getElementById('nextStatBtn'),prevBtn=document.getElementById('prevStatBtn');
  let current=null;
