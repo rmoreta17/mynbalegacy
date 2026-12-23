@@ -219,7 +219,9 @@ dialog.game-modal{max-width:min(560px,calc(100% - 24px));max-height:94dvh}
 .award-occurrences{display:grid;gap:7px;margin-top:10px}
 .award-occurrence{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#101315;border:1px solid #2b3035;border-radius:10px;padding:8px 10px}
 .award-occurrence .award-detail{color:#c7ccd0;flex:1;min-width:120px}
-.milestone-choice{cursor:pointer}
+.milestone-choice,.award-drag,.playoff-choice{cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.milestone-choice{cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.milestone-dragging,.item-dragging{opacity:.9;transform:scale(1.02);box-shadow:0 10px 28px rgba(0,0,0,.55);touch-action:none!important;position:relative;z-index:2;outline:2px solid #fff;outline-offset:2px}
 .milestone-choice:hover{background:#1b1f22}
 .playoff-summary{border-color:#666;background:linear-gradient(120deg,#141414,#1c1c1c)}
 .playoff-summary strong{font-size:16px}
@@ -526,6 +528,109 @@ function openMilestoneGame(index){
  if(!matches.length){alert(`No game found on ${p.label}.`);return;}
  openGameModal(matches[0].i);
 }
+let suppressMilestoneClick=false;
+function initMilestoneDrag(el){
+ el.querySelectorAll('.milestone-choice').forEach(item=>{
+  item.addEventListener('pointerdown',e=>{
+   if(e.target.closest('button'))return;
+   const startX=e.clientX,startY=e.clientY;
+   let dragging=false;
+   const timer=setTimeout(()=>{
+    dragging=true;
+    item.classList.add('milestone-dragging');
+    try{item.setPointerCapture(e.pointerId)}catch(err){}
+    if(navigator.vibrate)navigator.vibrate(30);
+   },350);
+   const move=ev=>{
+    if(!dragging){
+     if(Math.hypot(ev.clientX-startX,ev.clientY-startY)>10){clearTimeout(timer);cleanup();}
+     return;
+    }
+    ev.preventDefault();
+    const siblings=[...el.querySelectorAll('.milestone-choice:not(.milestone-dragging)')];
+    const after=siblings.find(s=>{const r=s.getBoundingClientRect();return ev.clientY<r.top+r.height/2});
+    if(after)el.insertBefore(item,after);else el.appendChild(item);
+   };
+   const up=()=>{
+    clearTimeout(timer);cleanup();
+    if(!dragging)return;
+    item.classList.remove('milestone-dragging');
+    suppressMilestoneClick=true;
+    setTimeout(()=>suppressMilestoneClick=false,300);
+    const order=[...el.querySelectorAll('.milestone-choice')].map(n=>Number(n.id.replace('milestone-','')));
+    data.records=order.reverse().map(i=>data.records[i]);
+    save();renderMilestones();
+   };
+   const cleanup=()=>{
+    item.removeEventListener('pointermove',move);
+    item.removeEventListener('pointerup',up);
+    item.removeEventListener('pointercancel',up);
+   };
+   item.addEventListener('pointermove',move);
+   item.addEventListener('pointerup',up);
+   item.addEventListener('pointercancel',up);
+  });
+  item.addEventListener('click',e=>{
+   if(suppressMilestoneClick){e.stopPropagation();e.preventDefault();}
+  },true);
+ });
+}
+
+let suppressDragClick=false;
+function initItemDrag(el,selector,onDrop){
+ el.querySelectorAll(selector).forEach(item=>{
+  item.addEventListener('pointerdown',e=>{
+   if(e.target.closest('button'))return;
+   const startX=e.clientX,startY=e.clientY;
+   let dragging=false;
+   const timer=setTimeout(()=>{
+    dragging=true;
+    item.classList.add('item-dragging');
+    try{item.setPointerCapture(e.pointerId)}catch(err){}
+    if(navigator.vibrate)navigator.vibrate(30);
+   },350);
+   const move=ev=>{
+    if(!dragging){
+     if(Math.hypot(ev.clientX-startX,ev.clientY-startY)>10){clearTimeout(timer);cleanup();}
+     return;
+    }
+    ev.preventDefault();
+    const siblings=[...el.querySelectorAll(selector+':not(.item-dragging)')];
+    const after=siblings.find(s=>{const r=s.getBoundingClientRect();return ev.clientY<r.top+r.height/2});
+    if(after)el.insertBefore(item,after);
+    else{const last=siblings[siblings.length-1];if(last)last.after(item);else el.appendChild(item);}
+   };
+   const up=()=>{
+    clearTimeout(timer);cleanup();
+    if(!dragging)return;
+    item.classList.remove('item-dragging');
+    suppressDragClick=true;
+    setTimeout(()=>suppressDragClick=false,300);
+    onDrop([...el.querySelectorAll(selector)]);
+   };
+   const cleanup=()=>{
+    item.removeEventListener('pointermove',move);
+    item.removeEventListener('pointerup',up);
+    item.removeEventListener('pointercancel',up);
+   };
+   item.addEventListener('pointermove',move);
+   item.addEventListener('pointerup',up);
+   item.addEventListener('pointercancel',up);
+  });
+  item.addEventListener('click',e=>{
+   if(suppressDragClick){e.stopPropagation();e.preventDefault();}
+  },true);
+ });
+}
+function reorderSlots(arr,visibleIndicesInDisplayOrder,reverseDisplay){
+ // visibleIndicesInDisplayOrder: original indices in new top-to-bottom order.
+ // Display is reverse of array order when reverseDisplay, else array order.
+ const slots=[...visibleIndicesInDisplayOrder].sort((a,b)=>a-b);
+ const itemsInArrayOrder=reverseDisplay?[...visibleIndicesInDisplayOrder].reverse():visibleIndicesInDisplayOrder;
+ const copy=[...arr];
+ slots.forEach((slot,i)=>{copy[slot]=arr[itemsInArrayOrder[i]]});
+ return copy;
+}
 function renderMilestones(){
  const el=document.getElementById('milestoneList');if(!el)return;
  const items=data.records.map((x,i)=>({...x,_index:i})).reverse();
@@ -534,6 +639,7 @@ function renderMilestones(){
   const sub=[x.date||'',opp].filter(Boolean).join(' ');
   return `<div class="item milestone-choice" id="milestone-${x._index}" role="button" tabindex="0" onclick="openMilestoneGame(${x._index})" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openMilestoneGame(${x._index})}"><strong>${formatMainStatText(x.achievement)}</strong>${sub?`<p>${esc(sub)}</p>`:''}<button class="secondary small-delete" onclick="event.stopPropagation();editMilestone(${x._index})">Edit</button> <button class="secondary small-delete" onclick="event.stopPropagation();confirmDelete(this,()=>deleteItem('milestoneList',${x._index}))">Delete</button></div>`;
  }).join(''):'<div class="empty">No milestones or records yet. Add your first one above — like reaching 1,000 career points.</div>';
+ initMilestoneDrag(el);
 }
 
 function renderAwards(){
@@ -543,15 +649,22 @@ function renderAwards(){
  if(selected==='All'){
   const groups=new Map();
   data.awards.forEach((x,i)=>{const key=String(x.award||'').trim();if(!key)return;if(!groups.has(key))groups.set(key,[]);groups.get(key).push({...x,_index:i})});
-  const items=[...groups.entries()].sort((a,b)=>awardOrder(a[0])-awardOrder(b[0])||a[0].localeCompare(b[0]));
+  const groupOrder=Array.isArray(data.awardGroupOrder)?data.awardGroupOrder:[];
+  const items=[...groups.entries()].sort((a,b)=>{const ga=groupOrder.indexOf(a[0]),gb=groupOrder.indexOf(b[0]);if(ga>-1||gb>-1)return (ga<0?999:ga)-(gb<0?999:gb);return awardOrder(a[0])-awardOrder(b[0])||a[0].localeCompare(b[0])});
   el.innerHTML=items.length?items.map(([award,occ])=>{
    sortOcc(occ);
-   return `<div class="item"><strong>${occ.length>1?occ.length+'× ':''}${esc(award)}</strong><div class="award-occurrences">${occ.map(x=>`<div class="award-occurrence"><button type="button" class="season-link" onclick="openSeason('${esc(x.season)}')">${esc(x.season)}</button>${x.details?`<span class="award-detail">${esc(x.details)}</span>`:'<span class="award-detail"></span>'}<button class="secondary small-delete" onclick="editAward(${x._index})">Edit</button><button class="secondary small-delete" onclick="confirmDelete(this,()=>deleteItem('awards',${x._index}))">Delete</button></div>`).join('')}</div></div>`;
+   return `<div class="item award-drag" data-award="${esc(award)}"><strong>${occ.length>1?occ.length+'× ':''}${esc(award)}</strong><div class="award-occurrences">${occ.map(x=>`<div class="award-occurrence"><button type="button" class="season-link" onclick="openSeason('${esc(x.season)}')">${esc(x.season)}</button>${x.details?`<span class="award-detail">${esc(x.details)}</span>`:'<span class="award-detail"></span>'}<button class="secondary small-delete" onclick="editAward(${x._index})">Edit</button><button class="secondary small-delete" onclick="confirmDelete(this,()=>deleteItem('awards',${x._index}))">Delete</button></div>`).join('')}</div></div>`;
   }).join(''):'<div class="empty">No awards recorded yet.</div>';
  }else{
-  const items=sortOcc(data.awards.map((x,i)=>({...x,_index:i})).filter(x=>x.season===selected));
-  el.innerHTML=items.length?items.map(x=>`<div class="item"><strong>${esc(x.award)}</strong><p><button type="button" class="season-link" onclick="openSeason('${esc(x.season)}')">${esc(x.season)}</button>${x.details?' • '+esc(x.details):''}</p><button class="secondary small-delete" onclick="editAward(${x._index})">Edit</button> <button class="secondary small-delete" onclick="confirmDelete(this,()=>deleteItem('awards',${x._index}))">Delete</button></div>`).join(''):'<div class="empty">No awards recorded for this season.</div>';
+  const seasonItems=data.awards.map((x,i)=>({...x,_index:i})).filter(x=>x.season===selected);
+  const items=data.awardsManualOrder?seasonItems:sortOcc(seasonItems);
+  el.innerHTML=items.length?items.map(x=>`<div class="item award-drag" data-index="${x._index}"><strong>${esc(x.award)}</strong><p><button type="button" class="season-link" onclick="openSeason('${esc(x.season)}')">${esc(x.season)}</button>${x.details?' • '+esc(x.details):''}</p><button class="secondary small-delete" onclick="editAward(${x._index})">Edit</button> <button class="secondary small-delete" onclick="confirmDelete(this,()=>deleteItem('awards',${x._index}))">Delete</button></div>`).join(''):'<div class="empty">No awards recorded for this season.</div>';
  }
+ initItemDrag(el,'.award-drag',nodes=>{
+  if(selected==='All'){data.awardGroupOrder=nodes.map(n=>n.dataset.award);}
+  else{data.awards=reorderSlots(data.awards,nodes.map(n=>Number(n.dataset.index)),false);data.awardsManualOrder=true;}
+  save();renderAwards();
+ });
 }
 
 function renderPlayoffs(){
@@ -570,8 +683,12 @@ function renderPlayoffs(){
  });
  const title=selected==='All'?'All-Time Playoff Record':`${selected} Playoff Record`;
  const summary=`<div class="item playoff-summary"><strong>${esc(title)}</strong><p>Games: ${gameW} - ${gameL} &nbsp;•&nbsp; Series: ${seriesW} - ${seriesL} &nbsp;•&nbsp; Finals: ${finalsGameW} - ${finalsGameL} / ${finalsW} - ${finalsL}</p></div>`;
- const list=series.length?series.map(x=>`<div class="item playoff-choice" role="button" tabindex="0" onclick="openPlayoffSeries(${x._index})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPlayoffSeries(${x._index})}"><strong>${esc(x.season)} • ${esc(x.round)} vs. ${esc(x.opponent)}</strong><p>${esc(String(x.result||'').replace(/(\d)\s*[-–]\s*(\d)/g,'$1 - $2'))} • ${esc(x.outcome)}</p><span class="small">Tap to view games from this series</span><button class="secondary small-delete" onclick="event.stopPropagation();editPlayoff(${x._index})">Edit</button> <button class="secondary small-delete" onclick="event.stopPropagation();confirmDelete(this,()=>deleteItem('playoffList',${x._index}))">Delete</button></div>`).join(''):'<div class="empty">No playoff series recorded yet.</div>';
+ const list=series.length?series.map(x=>`<div class="item playoff-choice" data-index="${x._index}" role="button" tabindex="0" onclick="openPlayoffSeries(${x._index})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPlayoffSeries(${x._index})}"><strong>${esc(x.season)} • ${esc(x.round)} vs. ${esc(x.opponent)}</strong><p>${esc(String(x.result||'').replace(/(\d)\s*[-–]\s*(\d)/g,'$1 - $2'))} • ${esc(x.outcome)}</p><span class="small">Tap to view games from this series</span><button class="secondary small-delete" onclick="event.stopPropagation();editPlayoff(${x._index})">Edit</button> <button class="secondary small-delete" onclick="event.stopPropagation();confirmDelete(this,()=>deleteItem('playoffList',${x._index}))">Delete</button></div>`).join(''):'<div class="empty">No playoff series recorded yet.</div>';
  el.innerHTML=summary+list;
+ initItemDrag(el,'.playoff-choice',nodes=>{
+  data.playoffs=reorderSlots(data.playoffs,nodes.map(n=>Number(n.dataset.index)),true);
+  save();renderPlayoffs();
+ });
 }
 function openPlayoffSeries(index){
  const x=data.playoffs[index];if(!x)return;
