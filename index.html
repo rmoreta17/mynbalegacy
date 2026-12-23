@@ -688,6 +688,12 @@ function parseBoxScoreText(text){
   const [min,pts,reb,ast,stl,blk,tov,fgm,fga,tpm,tpa,ftm,fta,or,fls]=v.map(x=>x||0);
   const ptsCheck=2*(fgm-tpm)+3*tpm+ftm;
   if(min>65||fgm>fga||tpm>tpa||ftm>fta||tpm>fgm)continue;
+  // His stats sit AFTER his name on the row. A full stat line above the
+  // name is a teammate's (Porter Jr. sits right above him) — never take it,
+  // even when glare truncated Moreta's own line so only Porter's parses.
+  if(nameMatch&&m.index<nameMatch.index)continue;
+  // Same line only: the next line down is the teammate below him.
+  if(nameMatch&&clean.slice(nameMatch.index,m.index).includes('\n'))continue;
   const dist=nameMatch?Math.abs(m.index-nameMatch.index):9999;
   const score=(ptsCheck===pts?0:1000)+(nameMatch?dist:m.index/10000);
   if(!best||score<best.score)best={score,dist,row:{min,pts,reb,ast,stl,blk,tov,fg:`${fgm}-${fga}`,tp:`${tpm}-${tpa}`,ft:`${ftm}-${fta}`,pf:fls}};
@@ -816,8 +822,15 @@ function findScreenBounds(img,anchorY){
  };
  const rows=pickRun(rowRuns,anchorY,h),cols=pickRun(colRuns,0.5,w);
  if(!rows||!cols)return null;
- const y0=rows.start/h,y1=rows.end/h,x0=cols.start/w,x1=cols.end/w;
+ const y0=rows.start/h,y1=rows.end/h;
+ let x0=cols.start/w,x1=cols.end/w;
  if(y1-y0<0.25||y1-y0>0.92||x1-x0<0.4)return null;
+ // The Box Score left panel (team names, logos, quarter scores) is dark
+ // blue with low contrast, so column detection can start at the table
+ // (~32%) and crop the whole panel out — opponent and scores vanish.
+ // A TV filling the frame starts at the photo edge; widen to it.
+ if(x0>0.15)x0=0;
+ if(x1<0.85)x1=1;
  return {x0,x1,y0,y1};
 }
 function prepScanCanvas(img,invert){
@@ -953,11 +966,19 @@ function bestMoretaRow(candidates){
  const key=r=>[r.min,r.pts,r.reb,r.ast,r.stl,r.blk,r.tov,r.fg,r.tp,r.ft].join('|');
  const counts={};
  candidates.forEach(r=>{counts[key(r)]=(counts[key(r)]||0)+1;});
- return [...candidates].sort((a,b)=>
+ const best=[...candidates].sort((a,b)=>
   (rowIsMathOk(b)-rowIsMathOk(a))||
   ((a.partial?1:0)-(b.partial?1:0))||
-  (counts[key(b)]-counts[key(a)])||
-  ((b.pf>0)-(a.pf>0)))[0];
+  ((b.pf>0)-(a.pf>0))||
+  (counts[key(b)]-counts[key(a)]))[0];
+ // FLS sits at the far right edge and is the first column glare/cropping
+ // eats. If the winning read lost it but another read of the same line
+ // (same points and shooting) caught it, borrow just the fouls.
+ if(best&&!best.pf){
+  const donor=candidates.find(r=>r.pf>0&&r.pts===best.pts&&r.fg===best.fg&&r.tp===best.tp&&r.ft===best.ft);
+  if(donor)best.pf=donor.pf;
+ }
+ return best;
 }
 
 function findYellowRowBand(img){
@@ -1105,7 +1126,9 @@ function detectOpponentLogo(img,boxScore){
  const oppSide=netsLike.away<=netsLike.home?'away':'home';
  const m=bestMatch[oppSide];
  if(!m)return null;
- return {...m,side:oppSide,confident:m.score>=0.55&&(m.score-m.secondScore)>=0.07};
+ // Confident on a strong score, or on a weak score that still crushes
+ // the runner-up (Heat 0.19 vs next -0.81 when bounds cropped the logo).
+ return {...m,side:oppSide,confident:(m.score>=0.55&&(m.score-m.secondScore)>=0.07)||(m.score>=0.15&&(m.score-m.secondScore)>=0.6)};
 }
 
 function statRowNearBand(data,canvasHeight,mapCenterY,band){
@@ -1267,8 +1290,10 @@ async function scanBoxScorePhoto(file){
  // team zooms): a clean line in an early zoom beats a garbled one later.
  const rowCandidates=moretaRowCandidates(debugTexts.join('\n'));
  const pooledRow=bestMoretaRow(rowCandidates);
- if(pooledRow&&(!parsed.row||!rowIsMathOk(parsed.row))&&rowIsMathOk(pooledRow))parsed.row=pooledRow;
- const rowMathOk=rowIsMathOk(parsed.row);
+ // A row read off an actual "R. Moreta" line always beats the generic
+ // nearest-row guess, which can land on the teammate above him.
+ if(pooledRow&&rowIsMathOk(pooledRow))parsed.row=pooledRow;
+ const rowMathOk=rowIsMathOk(parsed.row)&&!(parsed.row&&parsed.row.partial);
  // The highlighted row is the stats source: if it already read clean and
  // the points math checks out, skip the table zooms entirely (faster).
  for(const [label,x0,x1,y0,y1,invert] of rowMathOk?[]:tableRegions){
