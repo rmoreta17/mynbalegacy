@@ -376,11 +376,12 @@ function aggregate(games){
  }).length;
  return a;
 }
-// 2K truncates to one decimal instead of rounding (1.75 SPG shows 1.7,
-// 41.25% shows 41.2%) — match it so the Stats page agrees with the game.
-function trunc1(x){return (Math.trunc(x*10+1e-9)/10).toFixed(1)}
-function pct(m,a){return a?trunc1((m/a)*100)+'%':'—'}
-function avg(v,g){return g?trunc1(v/g):'0.0'}
+// 2K rounds to one decimal but ties go DOWN: 22.875 PPG shows 22.9,
+// while exactly 1.75 SPG shows 1.7 and exactly 41.25% shows 41.2%.
+// Match it so the Stats page agrees with the game.
+function round1(x){return (Math.ceil(x*10-0.5-1e-9)/10).toFixed(1)}
+function pct(m,a){return a?round1((m/a)*100)+'%':'—'}
+function avg(v,g){return g?round1(v/g):'0.0'}
 function card(label,value){return `<div class="stat-card"><div class="stat-label">${label}</div><div class="stat-value">${value}</div></div>`}
 function seasons(){return [...new Set([...Array.from({length:20},(_,i)=>`${2027+i}-${String((2028+i)%100).padStart(2,'0')} (S${i+1})`),...data.games.map(g=>g.season).filter(Boolean)])].sort((a,b)=>{
   const na=parseInt((a.match(/S(\d+)/)||[])[1]||0), nb=parseInt((b.match(/S(\d+)/)||[])[1]||0);
