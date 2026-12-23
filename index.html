@@ -1426,13 +1426,23 @@ document.getElementById('importData').addEventListener('change',e=>{const file=e
 function parseSearchQuery(q){
  q=(q||'').trim().toLowerCase();
  if(!q)return null;
- let ordinal=q.match(/(?:games?\s+played\s+on\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)(?:\s+day)?/);
+ let ordinal=/\d(?:st|nd|rd|th)?\s*-\s*(?:[a-z]+\s+)?\d|\b(?:to|through|thru)\b/.test(q)?null:q.match(/(?:games?\s+played\s+on\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)(?:\s+day)?/);
  if(ordinal)return {type:'day',day:ordinal[1].padStart(2,'0')};
  let m=q.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
  if(m)return {type:'date',month:m[1].padStart(2,'0'),day:m[2].padStart(2,'0'),year:m[3]};
  m=q.match(/^(\d{1,2})\/(\d{4})$/);
  if(m)return {type:'month',month:m[1].padStart(2,'0'),year:m[2]};
  const months={january:'01',february:'02',march:'03',april:'04',may:'05',june:'06',july:'07',august:'08',september:'09',october:'10',november:'11',december:'12',jan:'01',feb:'02',mar:'03',apr:'04',jun:'06',jul:'07',aug:'08',sep:'09',sept:'09',oct:'10',nov:'11',dec:'12'};
+ // Date ranges: "october 20 - 29 2027", "october 20 to november 2 2027",
+ // "october 20 2027 - november 2 2027", "10/20/2027 - 10/29/2027".
+ const range=q.replace(/(\d)(st|nd|rd|th)\b/g,'$1').replace(/\s+(?:to|through|thru)\s+/,' - ');
+ m=range.match(/^([a-z]+)\s+(\d{1,2})(?:,?\s+(\d{4}))?\s*-\s*(?:([a-z]+)\s+)?(\d{1,2})(?:,?\s+(\d{4}))?$/);
+ if(m&&months[m[1]]&&(!m[4]||months[m[4]])&&(m[3]||m[6])){
+  const y1=m[3]||m[6],y2=m[6]||m[3];
+  return {type:'daterange',from:y1+months[m[1]]+m[2].padStart(2,'0'),to:y2+months[m[4]||m[1]]+m[5].padStart(2,'0')};
+ }
+ m=range.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s*-\s*(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+ if(m)return {type:'daterange',from:m[3]+m[1].padStart(2,'0')+m[2].padStart(2,'0'),to:m[6]+m[4].padStart(2,'0')+m[5].padStart(2,'0')};
  m=q.match(/^([a-z]+)\s+(\d{4})$/);
  if(m&&months[m[1]])return {type:'month',month:months[m[1]],year:m[2]};
  if(months[q])return {type:'monthname',month:months[q]};
@@ -1498,6 +1508,7 @@ function gameMatches(g,p){
  if(!p)return true;
  const d=normalizedDateParts(g.date);
  if(p.type==='date')return !!d&&d.month===p.month&&d.day===p.day&&d.year===p.year;
+ if(p.type==='daterange'){if(!d||!d.year)return false;const key=d.year+d.month+d.day;return key>=p.from&&key<=p.to;}
  if(p.type==='day')return !!d&&d.day===p.day;
  if(p.type==='month')return !!d&&d.month===p.month&&d.year===p.year;
  if(p.type==='monthname'){if(d)return d.month===p.month;const raw=String(g.date||'').trim().toLowerCase();const short={ '01':'jan','02':'feb','03':'mar','04':'apr','05':'may','06':'jun','07':'jul','08':'aug','09':'sep','10':'oct','11':'nov','12':'dec'}[p.month];const full={ '01':'january','02':'february','03':'march','04':'april','05':'may','06':'june','07':'july','08':'august','09':'september','10':'october','11':'november','12':'december'}[p.month];return raw.startsWith(short)||raw.startsWith(full);}
