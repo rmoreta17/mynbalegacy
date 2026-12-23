@@ -540,7 +540,9 @@ function initMilestoneDrag(el){
     item.classList.add('milestone-dragging');
     try{item.setPointerCapture(e.pointerId)}catch(err){}
     if(navigator.vibrate)navigator.vibrate(30);
-   },350);
+   },300);
+   const blockScroll=ev=>{if(dragging)ev.preventDefault();};
+   item.addEventListener('touchmove',blockScroll,{passive:false});
    const move=ev=>{
     if(!dragging){
      if(Math.hypot(ev.clientX-startX,ev.clientY-startY)>10){clearTimeout(timer);cleanup();}
@@ -562,6 +564,7 @@ function initMilestoneDrag(el){
     save();renderMilestones();
    };
    const cleanup=()=>{
+    item.removeEventListener('touchmove',blockScroll);
     item.removeEventListener('pointermove',move);
     item.removeEventListener('pointerup',up);
     item.removeEventListener('pointercancel',up);
@@ -570,6 +573,7 @@ function initMilestoneDrag(el){
    item.addEventListener('pointerup',up);
    item.addEventListener('pointercancel',up);
   });
+  item.addEventListener('contextmenu',e=>e.preventDefault());
   item.addEventListener('click',e=>{
    if(suppressMilestoneClick){e.stopPropagation();e.preventDefault();}
   },true);
@@ -588,7 +592,9 @@ function initItemDrag(el,selector,onDrop){
     item.classList.add('item-dragging');
     try{item.setPointerCapture(e.pointerId)}catch(err){}
     if(navigator.vibrate)navigator.vibrate(30);
-   },350);
+   },300);
+   const blockScroll=ev=>{if(dragging)ev.preventDefault();};
+   item.addEventListener('touchmove',blockScroll,{passive:false});
    const move=ev=>{
     if(!dragging){
      if(Math.hypot(ev.clientX-startX,ev.clientY-startY)>10){clearTimeout(timer);cleanup();}
@@ -609,6 +615,7 @@ function initItemDrag(el,selector,onDrop){
     onDrop([...el.querySelectorAll(selector)]);
    };
    const cleanup=()=>{
+    item.removeEventListener('touchmove',blockScroll);
     item.removeEventListener('pointermove',move);
     item.removeEventListener('pointerup',up);
     item.removeEventListener('pointercancel',up);
@@ -617,6 +624,7 @@ function initItemDrag(el,selector,onDrop){
    item.addEventListener('pointerup',up);
    item.addEventListener('pointercancel',up);
   });
+  item.addEventListener('contextmenu',e=>e.preventDefault());
   item.addEventListener('click',e=>{
    if(suppressDragClick){e.stopPropagation();e.preventDefault();}
   },true);
