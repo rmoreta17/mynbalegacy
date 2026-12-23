@@ -454,6 +454,7 @@ function matchesScope(g,scope){
  const type=normalizeGameType(g.gameType||g.phase||'Regular Season');
  if(!scope||scope==='All')return countsTowardCareerStats(g);
  if(scope==='Playoffs')return PLAYOFF_ROUNDS.includes(type);
+ if(scope==='Regular Season')return type==='Regular Season'||type==='NBA Cup';
  return type===normalizeGameType(scope);
 }
 function seasonNumber(s){const m=String(s||'').match(/S(\d+)/);return m?+m[1]:999}
