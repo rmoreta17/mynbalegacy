@@ -188,7 +188,13 @@ header::before{background:linear-gradient(0deg,rgba(0,0,0,.18),transparent 55%);
 
 
 /* Compact box score table */
+#gamelog .table-wrap{overflow:auto;max-height:420px;scrollbar-width:thin;scrollbar-color:#4a5158 #15181b;-webkit-overflow-scrolling:touch}
+#gamelog .table-wrap::-webkit-scrollbar{width:8px;height:8px}
+#gamelog .table-wrap::-webkit-scrollbar-thumb{background:#4a5158;border-radius:8px}
+#gamelog .table-wrap::-webkit-scrollbar-track{background:#15181b}
+#gamelog .table-wrap thead th{position:sticky;top:0;background:#111315;z-index:1}
 #gamelog .table-wrap table{min-width:900px}
+.team-line{display:block;white-space:nowrap;line-height:1.25}
 #gamelog .table-wrap th,#gamelog .table-wrap td{font-size:11px;padding:7px 6px;letter-spacing:0;white-space:nowrap;vertical-align:middle}
 #gamelog .table-wrap th{font-size:10.5px;line-height:1.25;text-transform:uppercase}
 #gamelog .table-wrap td:nth-child(4){white-space:normal;min-width:78px}
@@ -389,9 +395,16 @@ function renderDashboard(){
  document.getElementById('doubleGrid').innerHTML=card('FT%',`${a.ftm} - ${a.fta} / ${pct(a.ftm,a.fta)}`)+card('DOUBLE-DOUBLES',a.dd)+card('TRIPLE-DOUBLES',a.td);
  document.getElementById('ovrDisplay').textContent=data.ovr??79;
 }
+function teamNameHtml(name){
+ // First word on top, the rest underneath: Miami / Heat,
+ // Oklahoma / City Thunder, Portland / Trail Blazers.
+ const words=String(name||'').trim().split(/\s+/).filter(Boolean);
+ if(words.length<2)return esc(name);
+ return `<span class="team-line">${esc(words[0])}</span><span class="team-line">${esc(words.slice(1).join(' '))}</span>`;
+}
 function renderGames(){
  const rows=document.getElementById('gameRows');const visible=data.games.map((g,i)=>({g,i})).reverse().filter(({g})=>!gameLogSeriesFilter||(String(g.season)===gameLogSeriesFilter.season&&String(g.gameType||g.phase||'')===gameLogSeriesFilter.round&&String(g.opponent||'')===gameLogSeriesFilter.opponent));document.getElementById('gameCount').textContent=visible.length+' games recorded'+(gameLogSeriesFilter?' in selected series':'');const clearBtn=document.getElementById('clearSeriesFilter');if(clearBtn)clearBtn.style.display=gameLogSeriesFilter?'inline-block':'none';
- rows.innerHTML=visible.length?visible.map(({g,i})=>`<tr onclick="openGameModal(${i})"><td>${esc(g.season)}</td><td>${esc(g.game||i+1)}</td><td>${formatDateCell(g.date)}</td><td>${esc(normalizeGameType(g.gameType||g.phase||'Regular Season'))}</td><td>${esc(g.opponent)}</td><td>${scoreText(g)}</td><td>${resultHtml(g)}</td><td>${num(g,'pts')}</td><td>${num(g,'reb')}</td><td>${num(g,'ast')}</td><td>${num(g,'stl')}</td><td>${num(g,'blk')}</td><td>${num(g,'tov')}</td><td>${num(g,'pf')}</td><td>${num(g,'fgm')} - ${num(g,'fga')} / ${pct(num(g,'fgm'),num(g,'fga'))}</td><td>${num(g,'tpm')} - ${num(g,'tpa')} / ${pct(num(g,'tpm'),num(g,'tpa'))}</td><td>${num(g,'ftm')} - ${num(g,'fta')} / ${pct(num(g,'ftm'),num(g,'fta'))}</td><td><button class="secondary small-delete" onclick="event.stopPropagation();editGame(${i})">Edit</button> <button class="secondary small-delete" onclick="event.stopPropagation();confirmDelete(this,()=>deleteGame(${i}))">Delete</button></td></tr>`).join(''):'<tr><td colspan="18" class="muted">No games recorded yet.</td></tr>';
+ rows.innerHTML=visible.length?visible.map(({g,i})=>`<tr onclick="openGameModal(${i})"><td>${esc(g.season)}</td><td>${esc(g.game||i+1)}</td><td>${formatDateCell(g.date)}</td><td>${esc(normalizeGameType(g.gameType||g.phase||'Regular Season'))}</td><td>${teamNameHtml(g.opponent)}</td><td>${scoreText(g)}</td><td>${resultHtml(g)}</td><td>${num(g,'pts')}</td><td>${num(g,'reb')}</td><td>${num(g,'ast')}</td><td>${num(g,'stl')}</td><td>${num(g,'blk')}</td><td>${num(g,'tov')}</td><td>${num(g,'pf')}</td><td>${num(g,'fgm')} - ${num(g,'fga')} / ${pct(num(g,'fgm'),num(g,'fga'))}</td><td>${num(g,'tpm')} - ${num(g,'tpa')} / ${pct(num(g,'tpm'),num(g,'tpa'))}</td><td>${num(g,'ftm')} - ${num(g,'fta')} / ${pct(num(g,'ftm'),num(g,'fta'))}</td><td><button class="secondary small-delete" onclick="event.stopPropagation();editGame(${i})">Edit</button> <button class="secondary small-delete" onclick="event.stopPropagation();confirmDelete(this,()=>deleteGame(${i}))">Delete</button></td></tr>`).join(''):'<tr><td colspan="18" class="muted">No games recorded yet.</td></tr>';
 }
 function openGameModal(i){
  const g=data.games[i];if(!g)return;
