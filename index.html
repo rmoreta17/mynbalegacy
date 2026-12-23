@@ -643,7 +643,7 @@ function parseBoxScoreText(text){
    if(i+size>tokens.length)continue;
    const nums=tokens.slice(i,i+size),total=nums[size-1];
    const quarters=nums.slice(0,-1);
-   if(total>=70&&total<=220&&quarters.every(q=>q>=5&&q<=65)&&quarters.reduce((a,b)=>a+b,0)===total){
+   if(total>=85&&total<=220&&quarters.every(q=>q>=5&&q<=65)&&quarters.reduce((a,b)=>a+b,0)===total){
     if(!totals.some(x=>x.total===total))totals.push({total,pos:i});
     i+=size-1;break;
    }
@@ -652,7 +652,7 @@ function parseBoxScoreText(text){
  if(totals.length<2){
   for(let i=0;i+4<tokens.length;i++){
    const q=tokens.slice(i,i+4),total=tokens[i+4];
-   if(total>=70&&total<=220&&q.every(x=>x>=10&&x<=65)&&Math.abs(q.reduce((a,b)=>a+b,0)-total)<=12&&!totals.some(x=>x.total===total)){totals.push({total,pos:i});i+=4;}
+   if(total>=85&&total<=220&&q.every(x=>x>=10&&x<=65)&&Math.abs(q.reduce((a,b)=>a+b,0)-total)<=12&&!totals.some(x=>x.total===total)){totals.push({total,pos:i});i+=4;}
   }
  }
  if(totals.length<2){
@@ -681,7 +681,7 @@ function parseBoxScoreText(text){
  }
  // R. Moreta row: MIN PTS REB AST STL BLK TO FG 3PT FT OR FLS (OR is skipped).
  const rowRe=/(\d{1,2})\s+(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})\s*[-/.]\s*(\d{1,3})\s+(\d{1,3})\s*[-/.]\s*(\d{1,3})\s+(\d{1,3})\s*[-/.]\s*(\d{1,3})(?:\s+(\d{1,3})\s+(\d{1,3}))?/g;
- const nameMatch=clean.match(/Moreta|Moretta|Morefa|Morata|Morela|M[o0]reta/i);
+ const nameMatch=clean.match(/Moreta|Moretta|Morefa|Morata|Morela|Moret|orela|M[o0]reta/i);
  let best=null;
  while((m=rowRe.exec(clean))){
   const v=m.slice(1).map(Number);
@@ -693,10 +693,10 @@ function parseBoxScoreText(text){
   if(!best||score<best.score)best={score,dist,row:{min,pts,reb,ast,stl,blk,tov,fg:`${fgm}-${fga}`,tp:`${tpm}-${tpa}`,ft:`${ftm}-${fta}`,pf:fls}};
  }
  // Date (Simcast shows it at the top, e.g. October 25th, 2027)
- const dateMatch=clean.match(/(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})/i);
+ const dateMatch=clean.match(/(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?\s+(\d{1,2})(?:st|nd|rd|th)?[,;]?\s+(\d{4})(?!\d)/i);
  if(dateMatch){
   const monthName=MONTH_NAMES[MONTH_LOOKUP[dateMatch[1].toLowerCase()]];
-  if(monthName)result.date=`${monthName} ${Number(dateMatch[2])}, ${dateMatch[3]}`;
+  if(monthName&&Number(dateMatch[3])>=2027)result.date=`${monthName} ${Number(dateMatch[2])}, ${dateMatch[3]}`;
  }
  // Simcast headline score, e.g. "destroy the Pacers 130-110" after mentioning the Nets:
  // the first team named before the score pair gets the first number.
@@ -726,6 +726,7 @@ function parseBoxScoreText(text){
   const awayM=clean.match(/AWAY\D{0,12}?(\d{2,3})/i),homeM=clean.match(/HOME\D{0,12}?(\d{2,3})/i);
   if(awayM&&homeM){
    const a=Number(awayM[1]),b=Number(homeM[1]);
+   if(a>=70&&a<=220&&b>=70&&b<=220){result.awayScore=a;result.homeScore=b;}
    const lower=clean.toLowerCase();
    const netsLost=/over the nets|beat the nets|defeat(ed|s)? the nets|nets (fall|falls|fell|lose|loses|lost)/.test(lower);
    const netsWon=/nets (win|wins|won|beat|defeat|destroy|top|edge)/.test(lower)||/victory over the [a-z]/.test(lower)&&lower.indexOf('nets')<lower.indexOf('victory');
@@ -743,14 +744,19 @@ function parseBoxScoreText(text){
    result.oppScore=netsLost?Math.max(...scores.slice(0,2)):Math.min(...scores.slice(0,2));
   }
  }
- if(result.teamScore==null||result.oppScore==null){
+ {
   const lines=clean.split(/\n/);
   const ti=lines.findIndex(l=>/\bTOTAL\b/i.test(l));
   if(ti>0&&ti<lines.length-1){
-   const lastNum=l=>{const ns=[...l.matchAll(/\b(\d{2,3})\b/g)].map(x=>Number(x[1])).filter(n=>n>=70&&n<=220);return ns.length?ns[ns.length-1]:null;};
-   const oppTotal=lastNum(lines[ti-1]),teamTotal=lastNum(lines[ti+1]);
-   if(oppTotal!=null&&teamTotal!=null&&oppTotal!==teamTotal){
-    result.oppScore=oppTotal;result.teamScore=teamTotal;
+   const lastNum=l=>{const ns=[...l.matchAll(/\b(\d{2,3})\b/g)].map(x=>Number(x[1])).filter(n=>n>=85&&n<=220);return ns.length?ns[ns.length-1]:null;};
+   const aboveTotal=lastNum(lines[ti-1]),belowTotal=lastNum(lines[ti+1]);
+   if(aboveTotal!=null&&belowTotal!=null&&aboveTotal!==belowTotal){
+    const netsLines=lines.map((l,i)=>/nets/i.test(l)?i:-1).filter(i=>i>=0);
+    const netsAboveDist=netsLines.filter(i=>i<ti).length?ti-Math.max(...netsLines.filter(i=>i<ti)):999;
+    const netsBelowDist=netsLines.filter(i=>i>ti).length?Math.min(...netsLines.filter(i=>i>ti))-ti:999;
+    if(netsAboveDist<netsBelowDist){result.teamScore=aboveTotal;result.oppScore=belowTotal;}
+    else{result.oppScore=aboveTotal;result.teamScore=belowTotal;}
+    result.scoreSource='total-label';result.scoreEvidence=netsAboveDist<999||netsBelowDist<999;
    }
   }
  }
@@ -768,7 +774,7 @@ function loadOcrLibrary(){
  });
 }
 let scanScreen=null;
-function findScreenBounds(img){
+function findScreenBounds(img,anchorY){
  // Find the TV screen inside the photo (bright rectangle vs dark room)
  // so every read focuses only on what's IN the TV.
  const w=400,h=Math.max(1,Math.round(img.naturalHeight*w/img.naturalWidth));
@@ -776,29 +782,39 @@ function findScreenBounds(img){
  const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,w,h);
  const px=ctx.getImageData(0,0,w,h).data;
  const rowMean=new Array(h).fill(0),colMean=new Array(w).fill(0);
+ const rowBright=new Array(h).fill(0),colBright=new Array(w).fill(0);
  const rowSq=new Array(h).fill(0),colSq=new Array(w).fill(0);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const i=(y*w+x)*4,v=0.299*px[i]+0.587*px[i+1]+0.114*px[i+2];
-  rowMean[y]+=v/w;colMean[x]+=v/h;rowSq[y]+=v*v/w;colSq[x]+=v*v/h;
+  rowMean[y]+=v/w;colMean[x]+=v/h;rowSq[y]+=v*v/w;colSq[x]+=v*v/h;rowBright[y]+=v/w;colBright[x]+=v/h;
  }
  for(let y=0;y<h;y++)rowMean[y]=Math.sqrt(Math.max(0,rowSq[y]-rowMean[y]*rowMean[y]));
  for(let x=0;x<w;x++)colMean[x]=Math.sqrt(Math.max(0,colSq[x]-colMean[x]*colMean[x]));
- const largestRun=(means,thr)=>{
-  let best=null,start=-1,gap=0;
+ const allRuns=(means,thr)=>{
+  const runs=[];let start=-1,gap=0;
   for(let i=0;i<=means.length;i++){
    if(i<means.length&&means[i]>thr){if(start<0)start=i;gap=0;}
    else if(start>=0){
     gap++;
     if(gap>means.length*0.02||i===means.length){
-     const end=i-gap;
-     if(!best||end-start>best.end-best.start)best={start,end};
-     start=-1;gap=0;
+     runs.push({start,end:i-gap});start=-1;gap=0;
     }
    }
   }
-  return best;
+  return runs;
  };
- const rows=largestRun(rowMean,28),cols=largestRun(colMean,25);
+ // The TV is the contrasty rectangle that contains the yellow
+ // highlighted row — that keeps marble walls and dark rooms out and
+ // stops the bounds collapsing onto just the table.
+ const rowRuns=allRuns(rowMean,20),colRuns=allRuns(colMean,25);
+ const pickRun=(runs,anchor,total)=>{
+  if(anchor!=null){
+   const hit=runs.find(r=>anchor*total>=r.start&&anchor*total<=r.end);
+   if(hit)return hit;
+  }
+  return runs.sort((a,b)=>(b.end-b.start)-(a.end-a.start))[0]||null;
+ };
+ const rows=pickRun(rowRuns,anchorY,h),cols=pickRun(colRuns,0.5,w);
  if(!rows||!cols)return null;
  const y0=rows.start/h,y1=rows.end/h,x0=cols.start/w,x1=cols.end/w;
  if(y1-y0<0.25||y1-y0>0.92||x1-x0<0.4)return null;
@@ -854,7 +870,7 @@ function parseQuarterRows(text){
  const totals=[];
  for(let i=0;i+4<tokens.length&&totals.length<2;i++){
   const q=tokens.slice(i,i+4),total=tokens[i+4];
-  if(total>=70&&total<=220&&q.every(x=>x>=10&&x<=65)&&Math.abs(q.reduce((a,b)=>a+b,0)-total)<=6){
+  if(total>=85&&total<=220&&q.every(x=>x>=10&&x<=65)&&Math.abs(q.reduce((a,b)=>a+b,0)-total)<=6){
    if(!totals.includes(total))totals.push(total);
    i+=4;
   }
@@ -864,12 +880,31 @@ function parseQuarterRows(text){
  return null;
 }
 function rowFromStatTokens(lineText){
- const tokens=String(lineText).replace(/[–—]/g,'-').replace(/[|,]/g,' ').replace(/\b[Oo]\b/g,'0').match(/\d+(?:[-/.]\d+)?/g)||[];
- if(tokens.length<10)return null;
- const singles=tokens.slice(0,7).map(Number);
- if(singles.some(n=>Number.isNaN(n))||singles[0]<1||singles[0]>65||singles[1]>110)return null;
+ const tokens=String(lineText).replace(/[–—]/g,'-').replace(/[|,]/g,' ').replace(/\b[OoQq]\b/g,'0').match(/\d+(?:[-/.]\d+)?/g)||[];
+ // Glare on the TV can wash out the first columns of his row, so OCR may
+ // only read the tail: "4 3 0 0 6-10 2-5 3-5 1 4" is AST STL BLK TO
+ // plus shooting, with MIN/PTS/REB missing. Find the shooting triple
+ // (three made-attempted tokens in a row) and map however many single
+ // numbers precede it onto the END of MIN PTS REB AST STL BLK TO.
+ // Missing fields stay null so the form leaves them for Rafael instead
+ // of shifting every stat into the wrong box.
+ let shootAt=-1;
+ for(let i=3;i+2<tokens.length;i++){
+  if(/[-/.]/.test(tokens[i])&&/[-/.]/.test(tokens[i+1])&&/[-/.]/.test(tokens[i+2])){shootAt=i;break;}
+ }
+ if(shootAt<0){
+  if(tokens.length<10)return null;
+  shootAt=7;
+ }
+ const lead=tokens.slice(0,shootAt).map(Number);
+ if(lead.length<3||lead.length>7||lead.some(n=>Number.isNaN(n)))return null;
+ const singles=[null,null,null,null,null,null,null];
+ lead.forEach((n,i)=>{singles[7-lead.length+i]=n;});
+ if(singles[0]!=null&&(singles[0]<1||singles[0]>65))return null;
+ if(singles[1]!=null&&singles[1]>110)return null;
+ if(singles.slice(2).some(n=>n!=null&&n>35))return null;
  const shoot=[];
- for(let i=7;i<10;i++){
+ for(let i=shootAt;i<shootAt+3;i++){
   const tok=tokens[i];
   if(/[-/.]/.test(tok))shoot.push(tok.split(/[-/.]/).map(Number));
   else if(tok.length===1)shoot.push([Number(tok),Number(tok)]);
@@ -879,9 +914,50 @@ function rowFromStatTokens(lineText){
   else return null;
  }
  if(shoot.some(([m,a])=>m>a||a>45))return null;
- const pf=tokens.length>=12?Number(tokens[11]):0;
+ if(shoot[1][0]>shoot[0][0]||shoot[1][1]>shoot[0][1])return null;
+ const pf=tokens.length>=shootAt+5?Number(tokens[shootAt+4]):0;
+ const mathPts=2*(shoot[0][0]-shoot[1][0])+3*shoot[1][0]+shoot[2][0];
+ // Remember whether the points as READ matched the shooting math,
+ // before correcting a misread points number. A garbled row must not
+ // pass the math check just because its points got rewritten.
+ // When PTS itself was washed out, derive it from the shooting line —
+ // that is arithmetic, not a guess — but mark the row partial so a
+ // complete read of the same row still wins over it.
+ const partial=singles[0]==null||singles[1]==null||singles[2]==null;
+ const mathOk=singles[1]==null?mathPts>0:singles[1]===mathPts;
+ if(mathPts>0&&singles[1]!==mathPts)singles[1]=mathPts;
  return {min:singles[0],pts:singles[1],reb:singles[2],ast:singles[3],stl:singles[4],blk:singles[5],tov:singles[6],
-  fg:`${shoot[0][0]}-${shoot[0][1]}`,tp:`${shoot[1][0]}-${shoot[1][1]}`,ft:`${shoot[2][0]}-${shoot[2][1]}`,pf:(pf>=0&&pf<=6)?pf:0};
+  fg:`${shoot[0][0]}-${shoot[0][1]}`,tp:`${shoot[1][0]}-${shoot[1][1]}`,ft:`${shoot[2][0]}-${shoot[2][1]}`,pf:(pf>=0&&pf<=6)?pf:0,mathOk,partial};
+}
+function rowIsMathOk(row){
+ if(!row)return false;
+ if(typeof row.mathOk==='boolean')return row.mathOk;
+ const f=row.fg.split('-').map(Number),t=row.tp.split('-').map(Number),ft=row.ft.split('-').map(Number);
+ return row.pts===2*(f[0]-t[0])+3*t[0]+ft[0];
+}
+function moretaRowCandidates(text){
+ // Every "R. Moreta ..." line in a read, parsed. Different zooms garble
+ // different parts, so pool them all and let the cleanest one win
+ // instead of taking the first row that parses.
+ const out=[];
+ for(const line of String(text||'').split(/\n/)){
+  const m=line.match(/Moreta|Moretta|Morefa|Morata|Morela|Moret|oreta/i);
+  if(!m)continue;
+  const row=rowFromStatTokens(line.slice(m.index+m[0].length));
+  if(row)out.push(row);
+ }
+ return out;
+}
+function bestMoretaRow(candidates){
+ if(!candidates||!candidates.length)return null;
+ const key=r=>[r.min,r.pts,r.reb,r.ast,r.stl,r.blk,r.tov,r.fg,r.tp,r.ft].join('|');
+ const counts={};
+ candidates.forEach(r=>{counts[key(r)]=(counts[key(r)]||0)+1;});
+ return [...candidates].sort((a,b)=>
+  (rowIsMathOk(b)-rowIsMathOk(a))||
+  ((a.partial?1:0)-(b.partial?1:0))||
+  (counts[key(b)]-counts[key(a)])||
+  ((b.pf>0)-(a.pf>0)))[0];
 }
 
 function findYellowRowBand(img){
@@ -894,16 +970,16 @@ function findYellowRowBand(img){
   let count=0;
   for(let x=0;x<w;x++){
    const i=(y*w+x)*4,r=px[i],g=px[i+1],b=px[i+2];
-   if(g>165&&r>110&&b<140&&g>=r-15)count++;
+   if(g>140&&r>90&&b<170&&g>=r-25)count++;
   }
   frac[y]=count/w;
  }
  let best=null,start=-1;
  for(let y=0;y<=h;y++){
-  if(y<h&&frac[y]>0.5){if(start<0)start=y;}
+  if(y<h&&frac[y]>0.25){if(start<0)start=y;}
   else if(start>=0){
    const height=y-start;
-   if(height>=h*0.004&&height<=h*0.08){
+   if(height>=h*0.006&&height<=h*0.08){
     const avg=frac.slice(start,y).reduce((a,b)=>a+b,0)/height;
     if(!best||avg>best.avg)best={start:start/h,end:y/h,avg};
    }
@@ -930,6 +1006,139 @@ function cropYellowRow(img,band){
  ctx.putImageData(data,0,0);
  return canvas;
 }
+
+// All 30 NBA team logos from NBA 2K27, as color signatures, so the
+// opponent can be read from the logo itself when there is no team text
+// (Simcast shows logos at both ends of the court graphic).
+const TEAM_LOGO_COLORS={
+'Philadelphia 76ers':{blue:.55,red:.45},'Milwaukee Bucks':{green:.8,gold:.2},
+'Chicago Bulls':{red:.65,black:.35},'Cleveland Cavaliers':{red:.6,gold:.4},
+'Boston Celtics':{green:.85,white:.15},'LA Clippers':{red:.5,blue:.5},
+'Memphis Grizzlies':{blue:.6,teal:.25,gold:.15},'Atlanta Hawks':{red:.55,gold:.3,black:.15},
+'Miami Heat':{pink:.45,red:.2,orange:.2,gold:.15},'Charlotte Hornets':{teal:.6,purple:.4},
+'Utah Jazz':{gold:.35,black:.45,white:.2},'Sacramento Kings':{purple:.75,gray:.25},
+'New York Knicks':{blue:.55,orange:.45},'Los Angeles Lakers':{purple:.55,gold:.45},
+'Orlando Magic':{blue:.65,black:.2,gray:.15},'Dallas Mavericks':{blue:.7,gray:.3},
+'Brooklyn Nets':{black:.5,white:.5},'Denver Nuggets':{blue:.55,gold:.3,red:.15},
+'Indiana Pacers':{blue:.55,gold:.45},'New Orleans Pelicans':{blue:.5,red:.3,gold:.2},
+'Detroit Pistons':{blue:.55,red:.45},'Toronto Raptors':{red:.6,black:.3,gold:.1},
+'Houston Rockets':{red:.8,black:.2},'San Antonio Spurs':{black:.6,gray:.4},
+'Phoenix Suns':{purple:.5,orange:.5},'Oklahoma City Thunder':{blue:.55,orange:.3,gold:.15},
+'Minnesota Timberwolves':{blue:.6,green:.4},'Portland Trail Blazers':{red:.55,black:.45},
+'Golden State Warriors':{blue:.6,gold:.4},'Washington Wizards':{blue:.55,red:.3,gray:.15}};
+function logoColorBucket(r,g,b){
+ const mx=Math.max(r,g,b),mn=Math.min(r,g,b),v=mx/255;
+ const sat=mx? (mx-mn)/mx : 0;
+ if(v<0.12)return 'black';
+ if(sat<0.18)return v>0.75?'white':'gray';
+ let h;
+ if(mx===r)h=((g-b)/(mx-mn))%6;else if(mx===g)h=(b-r)/(mx-mn)+2;else h=(r-g)/(mx-mn)+4;
+ h*=60;if(h<0)h+=360;
+ if(h<12||h>=345)return 'red';
+ if(h<42)return 'orange';
+ if(h<52)return 'gold';
+ if(h<72)return 'yellow';
+ if(h<160)return 'green';
+ if(h<195)return 'teal';
+ if(h<255)return 'blue';
+ if(h<290)return 'purple';
+ return 'pink'; // Heat flame reads pink/magenta on TV photos
+}
+function matchLogoShares(shares){
+ const adj={};let tot=0;
+ for(const k in shares){if(['blue','white','gray','yellow'].includes(k))continue;adj[k]=shares[k];tot+=shares[k];}
+ if(!tot)return null;
+ for(const k in adj)adj[k]/=tot;
+ const scored=[];
+ for(const team in TEAM_LOGO_COLORS){
+  if(team==='Brooklyn Nets')continue;
+  const sig=TEAM_LOGO_COLORS[team];let score=0,extra=0,missing=0;
+  for(const k in sig){
+   if(['blue','white','gray','yellow'].includes(k))continue;
+   score+=Math.min(adj[k]||0,sig[k]);
+   if((adj[k]||0)<0.03)missing+=sig[k];
+  }
+  for(const k in adj)if(!(k in sig))extra+=adj[k];
+  scored.push({team,score:score-extra-missing*0.25});
+ }
+ scored.sort((a,b)=>b.score-a.score);
+ return {team:scored[0].team,score:scored[0].score,second:scored[1].team,secondScore:scored[1].score};
+}
+function detectOpponentLogo(img,boxScore){
+ // Simcast court graphic: away logo at the left end, home logo at the
+ // right end. The Nets logo is a black/white ball, so the opponent is
+ // the side that does NOT look like that; match its colors to the
+ // 30-team logo database. Only a clear match is used.
+ const b=scanScreen||{x0:0,x1:1,y0:0,y1:1};
+ const srcX=img.naturalWidth*b.x0,srcY=img.naturalHeight*b.y0;
+ const srcW=img.naturalWidth*(b.x1-b.x0),srcH=img.naturalHeight*(b.y1-b.y0);
+ const w=480,h=Math.max(1,Math.round(srcH*w/srcW));
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+ const ctx=canvas.getContext('2d');ctx.drawImage(img,srcX,srcY,srcW,srcH,0,0,w,h);
+ const px=ctx.getImageData(0,0,w,h).data;
+ const sharesIn=(x0,y0,x1,y1)=>{
+  const counts={};let total=0;
+  const ix0=Math.max(0,Math.floor(x0*w)),ix1=Math.min(w,Math.ceil(x1*w));
+  const iy0=Math.max(0,Math.floor(y0*h)),iy1=Math.min(h,Math.ceil(y1*h));
+  for(let y=iy0;y<iy1;y+=2)for(let x=ix0;x<ix1;x+=2){
+   const i=(y*w+x)*4,bucket=logoColorBucket(px[i],px[i+1],px[i+2]);
+   counts[bucket]=(counts[bucket]||0)+1;total++;
+  }
+  const shares={};for(const k in counts)shares[k]=counts[k]/total;
+  return shares;
+ };
+ const sides=boxScore?{away:[0,0.34,0.02,0.45],home:[0,0.34,0.55,0.98]}:{away:[0.34,0.52,0.22,0.50],home:[0.78,1.0,0.22,0.50]};
+ const winW=boxScore?0.16:0.12,winH=boxScore?0.20:0.16;
+ const netsLike={},bestMatch={};
+ for(const side in sides){
+  const [zx0,zx1,zy0,zy1]=sides[side];netsLike[side]=0;bestMatch[side]=null;
+  for(let x=zx0;x+winW<=zx1+0.001;x+=0.03){
+   for(let y=zy0;y+winH<=zy1+0.001;y+=0.04){
+    const shares=sharesIn(x,y,x+winW,y+winH);
+    const nl=(shares.white||0)*1.5+(shares.black||0);
+    if((shares.white||0)>=0.08&&nl>netsLike[side])netsLike[side]=nl;
+    const m=matchLogoShares(shares);
+    if(m&&(!bestMatch[side]||m.score>bestMatch[side].score))bestMatch[side]=m;
+   }
+  }
+ }
+ const oppSide=netsLike.away<=netsLike.home?'away':'home';
+ const m=bestMatch[oppSide];
+ if(!m)return null;
+ return {...m,side:oppSide,confident:m.score>=0.55&&(m.score-m.secondScore)>=0.07};
+}
+
+function statRowNearBand(data,canvasHeight,mapCenterY,band){
+ // Highlighted-stats fallback: take the stat line whose position in the
+ // photo lines up with the yellow highlighted row. No name needed, and
+ // never a teammate's line above or below the highlight.
+ if(!band||!canvasHeight)return null;
+ const bandCenter=(band.start+band.end)/2;
+ const lines=[];
+ (data.blocks||[]).forEach(block=>(block.paragraphs||[]).forEach(para=>(para.lines||[]).forEach(line=>{
+  if(line.bbox&&line.text)lines.push({text:line.text,centerY:(line.bbox.y0+line.bbox.y1)/2});
+ })));
+ if(!lines.length&&(data.words||[]).length){
+  const words=[...data.words].filter(w=>w.bbox).sort((a,b)=>((a.bbox.y0+a.bbox.y1)/2)-((b.bbox.y0+b.bbox.y1)/2));
+  for(const w of words){
+   const cy=(w.bbox.y0+w.bbox.y1)/2;
+   const group=lines.find(l=>Math.abs(l.centerY-cy)<14);
+   if(group){group.text+=' '+w.text;}
+   else lines.push({text:w.text,centerY:cy});
+  }
+ }
+ let best=null;
+ for(const line of lines){
+  const row=rowFromStatTokens(String(line.text).replace(/.*?Moreta/i,''));
+  if(!row)continue;
+  const photoY=mapCenterY(line.centerY/canvasHeight);
+  const dist=Math.abs(photoY-bandCenter);
+  if(dist>0.04)continue;
+  const score=dist+(rowIsMathOk(row)?0:0.05);
+  if(!best||score<best.score)best={score,row};
+ }
+ return best?best.row:null;
+}
 async function scanBoxScorePhoto(file){
  const status=document.getElementById('scanStatus');
  status.textContent='Loading scanner… (first time needs internet)';
@@ -939,9 +1148,14 @@ async function scanBoxScorePhoto(file){
  const img=new Image();
  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});
  let parsed={};const debugTexts=[];
- scanScreen=findScreenBounds(img);
- debugTexts.push(scanScreen?('TV screen found inside photo: x '+Math.round(scanScreen.x0*100)+'-'+Math.round(scanScreen.x1*100)+'%, y '+Math.round(scanScreen.y0*100)+'-'+Math.round(scanScreen.y1*100)+'%'):'TV screen fills the photo');
  const band=findYellowRowBand(img);
+ scanScreen=findScreenBounds(img,band?(band.start+band.end)/2:null);
+ debugTexts.push(scanScreen?('TV screen found inside photo: x '+Math.round(scanScreen.x0*100)+'-'+Math.round(scanScreen.x1*100)+'%, y '+Math.round(scanScreen.y0*100)+'-'+Math.round(scanScreen.y1*100)+'%'):'TV screen fills the photo');
+ // Clear stale team/result from a previous scan so a miss never
+ // leaves the wrong result sitting in the form.
+ const scanForm=document.getElementById('gameForm');
+ ['opponent','teamScore','oppScore','result'].forEach(n=>{if(scanForm.elements[n])scanForm.elements[n].value='';});
+ debugTexts.push(band?('Highlighted yellow row found at y '+Math.round(band.start*100)+'-'+Math.round(band.end*100)+'% of photo'):'Highlighted yellow row NOT found');
  if(band){
   status.textContent='Reading your highlighted row…';
   const {data}=await Tesseract.recognize(cropYellowRow(img,band),'eng',{tessedit_pageseg_mode:'6',logger:msg=>{
@@ -966,6 +1180,12 @@ async function scanBoxScorePhoto(file){
    if(row){parsed.row=row;break;}
   }
   if(!parsed.row){
+   for(const lineText of String(data.text||'').split(/\n/)){
+    const row=rowFromLine(lineText)||rowFromStatTokens(lineText.replace(/.*?Moreta/i,''));
+    if(row){parsed.row=row;break;}
+   }
+  }
+  if(!parsed.row){
    const got=parseBoxScoreText(data.text);
    if(got.row)parsed.row=got.row;
   }
@@ -977,19 +1197,20 @@ async function scanBoxScorePhoto(file){
   }});
   debugTexts.push(data.text);
   const got=parseBoxScoreText(data.text);
-  parsed={...got,...parsed,row:parsed.row||got.row,opponent:parsed.opponent||got.opponent,teamScore:parsed.teamScore??got.teamScore,oppScore:parsed.oppScore??got.oppScore,date:parsed.date||got.date};
+  parsed={...got,...parsed,row:parsed.row||got.row,opponent:parsed.opponent||got.opponent,teamScore:parsed.teamScore??got.teamScore,oppScore:parsed.oppScore??got.oppScore,date:parsed.date||got.date,awayScore:parsed.awayScore??got.awayScore,homeScore:parsed.homeScore??got.homeScore};
   if(parsed.row&&parsed.opponent&&parsed.teamScore!=null)break;
  }
  // Zoom all around the picture: over the teams and total score at the top,
  // and over the table to read the stats after ONLY the "R. Moreta" name.
  const zoomRegions=[
-  ['Zoom left panel teams and quarters',0,0.36,0,0.72,false],
-  ['Zoom left quarter scores',0,0.36,0.35,0.62,false],
   ['Zoom teams and total score',0,1,0,0.45,false],
+  ['Zoom left panel teams and quarters',0,0.36,0,0.72,false],
+  ['Zoom left panel bottom team',0,0.4,0.55,1,false],
   ['Zoom top-right score',0.3,1,0,0.45,false],
+  ['Zoom screen no ticker',0,1,0,0.92,false],
+  ['Zoom left quarter scores',0,0.36,0.35,0.62,false],
   ['Zoom headline',0,0.45,0.05,0.45,false],
   ['Zoom score bug',0.2,0.9,0,0.35,false],
-  ['Zoom screen no ticker',0,1,0,0.92,false],
   ['Zoom top inverted',0,1,0,0.45,true] ];
  const zoomTexts=[];let quarterFound=false;
  for(const [label,x0,x1,y0,y1,invert] of zoomRegions){
@@ -1000,19 +1221,36 @@ async function scanBoxScorePhoto(file){
   const {data}=await Tesseract.recognize(prepZoomCanvas(img,x0,x1,y0,y1,invert),'eng',{tessedit_pageseg_mode:'6'});
   debugTexts.push(label+': '+data.text);
   zoomTexts.push(data.text);
-  if(label.includes('left')){
+  if(label.includes('left')||label.includes('teams and total')){
    const q=parseQuarterRows(data.text);
    if(q){
-    debugTexts.push('Quarter rows: opponent '+q.oppScore+(q.teamScore!=null?', Nets '+q.teamScore:''));
-    parsed.oppScore=q.oppScore;
-    if(q.teamScore!=null){parsed.teamScore=q.teamScore;quarterFound=true;}
+    debugTexts.push('Quarter rows: '+q.oppScore+(q.teamScore!=null?' / '+q.teamScore:''));
+    if(q.teamScore!=null){
+     // Rows are away first, home second; assign by the team labels
+     // around them instead of assuming opponent is on top.
+     const nick=parsed.opponent?parsed.opponent.split(' ').slice(-1)[0].toLowerCase():'';
+     const lower=data.text.toLowerCase();
+     const oppIdx=nick?lower.lastIndexOf(nick):-1;
+     const netsIdx=lower.indexOf('nets');
+     const secondIdx=lower.lastIndexOf(String(q.teamScore));
+     let teamFirst=null;
+     if(oppIdx>=0&&secondIdx>=0&&oppIdx>secondIdx)teamFirst=true;
+     else if(netsIdx>=0&&netsIdx<lower.indexOf(String(q.oppScore)))teamFirst=true;
+     else if(netsIdx>=0&&secondIdx>=0&&netsIdx>secondIdx)teamFirst=false;
+     if(teamFirst===true){if(parsed.teamScore==null)parsed.teamScore=q.oppScore;if(parsed.oppScore==null)parsed.oppScore=q.teamScore;}
+     else if(teamFirst===false){if(parsed.oppScore==null)parsed.oppScore=q.oppScore;if(parsed.teamScore==null)parsed.teamScore=q.teamScore;}
+     // No label evidence: leave scores for the TOTAL-label read.
+    }
    }
   }
   for(const got of [parseBoxScoreText(data.text),parseBoxScoreText(zoomTexts.join('\n'))]){
    if(!parsed.opponent&&got.opponent)parsed.opponent=got.opponent;
+   if(got.scoreSource==='total-label'&&got.teamScore!=null&&got.oppScore!=null&&(got.scoreEvidence||parsed.teamScore==null)){parsed.teamScore=got.teamScore;parsed.oppScore=got.oppScore;quarterFound=true;}
    if(parsed.teamScore==null&&got.teamScore!=null)parsed.teamScore=got.teamScore;
    if(parsed.oppScore==null&&got.oppScore!=null)parsed.oppScore=got.oppScore;
    if(!parsed.date&&got.date)parsed.date=got.date;
+   if(got.row&&!parsed.row)parsed.row=got.row;
+   if(parsed.awayScore==null&&got.awayScore!=null){parsed.awayScore=got.awayScore;parsed.homeScore=got.homeScore;}
   }
  }
  // Stats after ONLY the "R. Moreta" name: zoom over the table, find his
@@ -1025,12 +1263,18 @@ async function scanBoxScorePhoto(file){
   ['Zoom table tight inverted',0.3,1,0.05,0.85,true],
   ['Zoom table inverted',0,1,0,0.9,true] ];
  let nameRow=null;
- const rowMathOk=parsed.row&&(()=>{const f=parsed.row.fg.split('-').map(Number),t=parsed.row.tp.split('-').map(Number),ft=parsed.row.ft.split('-').map(Number);return parsed.row.pts===2*(f[0]-t[0])+3*t[0]+ft[0];})();
- // Always zoom the table at least once for the stats after "R. Moreta";
- // the extra table zooms only run if that first look misses his line.
- for(const [label,x0,x1,y0,y1,invert] of rowMathOk?tableRegions.slice(0,1):tableRegions){
+ // Pool every Moreta line read so far (highlighted row, full photo,
+ // team zooms): a clean line in an early zoom beats a garbled one later.
+ const rowCandidates=moretaRowCandidates(debugTexts.join('\n'));
+ const pooledRow=bestMoretaRow(rowCandidates);
+ if(pooledRow&&(!parsed.row||!rowIsMathOk(parsed.row))&&rowIsMathOk(pooledRow))parsed.row=pooledRow;
+ const rowMathOk=rowIsMathOk(parsed.row);
+ // The highlighted row is the stats source: if it already read clean and
+ // the points math checks out, skip the table zooms entirely (faster).
+ for(const [label,x0,x1,y0,y1,invert] of rowMathOk?[]:tableRegions){
   status.textContent='Zooming in on R. Moreta…';
-  const {data}=await Tesseract.recognize(prepZoomCanvas(img,x0,x1,y0,y1,invert),'eng',{tessedit_pageseg_mode:'6'});
+  const tableCanvas=prepZoomCanvas(img,x0,x1,y0,y1,invert);
+  const {data}=await Tesseract.recognize(tableCanvas,'eng',{tessedit_pageseg_mode:'6'});
   debugTexts.push(label+': '+data.text);
   const words=data.words||[];
   const nameWord=words.find(w=>/moreta|moretta|morefa|morata|morela/i.test(w.text));
@@ -1043,28 +1287,51 @@ async function scanBoxScorePhoto(file){
    const lineText=lineWords.map(w=>w.text).join(' ');
    debugTexts.push('After R. Moreta: '+lineText);
    nameRow=rowFromStatTokens(lineText);
-   if(!nameRow){
-    const m=String(data.text).match(/Moreta|Moretta|Morefa|Morata|Morela/i);
+   if(nameRow)rowCandidates.push(nameRow);
+   if(!rowIsMathOk(nameRow)){
+    const m=String(data.text).match(/Moreta|Moretta|Morefa|Morata|Morela|Moret|orela/i);
     if(m){
      const after=String(data.text).slice(m.index+m[0].length).split(/\n/)[0];
      debugTexts.push('After R. Moreta (text line): '+after);
-     nameRow=rowFromStatTokens(after);
+     const textRow=rowFromStatTokens(after);
+     if(textRow){rowCandidates.push(textRow);if(!nameRow||rowIsMathOk(textRow))nameRow=textRow;}
     }
    }
-   if(nameRow)break;
+   rowCandidates.push(...moretaRowCandidates(data.text));
+   if(rowIsMathOk(bestMoretaRow(rowCandidates)))break;
   }else{
    debugTexts.push('R. Moreta name not found as a word in '+label);
    // Fallback within the zoomed table text: numbers right after his name.
-   const m=String(data.text).match(/Moreta|Moretta|Morefa|Morata|Morela/i);
+   const m=String(data.text).match(/Moreta|Moretta|Morefa|Morata|Morela|Moret|orela/i);
    if(m){
     const after=String(data.text).slice(m.index+m[0].length).split(/\n/)[0];
     debugTexts.push('After R. Moreta: '+after);
     nameRow=rowFromStatTokens(after);
-    if(nameRow)break;
+    if(nameRow)rowCandidates.push(nameRow);
    }
+   rowCandidates.push(...moretaRowCandidates(data.text));
+   if(rowIsMathOk(bestMoretaRow(rowCandidates)))break;
+  }
+  if(!rowIsMathOk(bestMoretaRow(rowCandidates))&&band){
+   const b=scanScreen||{y0:0,y1:1};
+   const bandRow=statRowNearBand(data,tableCanvas.height,frac=>b.y0+(b.y1-b.y0)*(y0+(y1-y0)*frac),band);
+   if(bandRow){rowCandidates.push(bandRow);debugTexts.push('Stats taken from the highlighted row position in '+label);if(rowIsMathOk(bandRow))break;}
   }
  }
- if(nameRow)parsed.row=nameRow;
+ const bestRow=bestMoretaRow(rowCandidates);
+ if(bestRow&&(!parsed.row||!rowIsMathOk(parsed.row)||rowIsMathOk(bestRow))){
+  parsed.row=bestRow;
+  debugTexts.push('Stats row picked: '+bestRow.min+' MIN, '+bestRow.pts+' PTS, '+bestRow.reb+' REB, '+bestRow.ast+' AST, '+bestRow.stl+' STL, '+bestRow.blk+' BLK, '+bestRow.tov+' TO, FG '+bestRow.fg+', 3PT '+bestRow.tp+', FT '+bestRow.ft+(rowIsMathOk(bestRow)?' (points math checks out)':' (points math does NOT check out — check the stats)'));
+ }
+ const logo=!parsed.opponent?detectOpponentLogo(img,debugTexts.some(t=>/attendance|pondance/i.test(t))):null;
+ if(logo){
+  debugTexts.push('Logo match: '+logo.team+' ('+logo.side+' logo, score '+logo.score.toFixed(2)+', next '+logo.second+' '+logo.secondScore.toFixed(2)+')'+(logo.confident?'':' — not confident enough to use'));
+  if(!parsed.opponent&&logo.confident)parsed.opponent=logo.team;
+  if(parsed.teamScore==null&&parsed.awayScore!=null&&parsed.homeScore!=null){
+   parsed.oppScore=logo.side==='away'?parsed.awayScore:parsed.homeScore;
+   parsed.teamScore=logo.side==='away'?parsed.homeScore:parsed.awayScore;
+  }
+ }
  URL.revokeObjectURL(url);
  document.getElementById('scanDebug').style.display='';
  document.getElementById('scanDebugText').textContent=debugTexts.join('\n--- second look ---\n');
