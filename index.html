@@ -1545,10 +1545,10 @@ document.getElementById('clearSearch')?.addEventListener('click', ()=>{
   document.getElementById('searchSummary').innerHTML='';
   document.getElementById('searchRows').innerHTML='';
 });
-document.getElementById('searchQuery')?.addEventListener('keydown', e=>{ if(e.key==='Enter') runSearch(); });
+document.getElementById('searchQuery')?.addEventListener('keydown', e=>{ if(e.key==='Enter'){runSearch();e.target.blur();} });
 
 
-document.getElementById('topSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){const q=e.target.value;document.getElementById('searchQuery').value=q;showTab('search');runSearch();}});
+document.getElementById('topSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){const q=e.target.value;document.getElementById('searchQuery').value=q;showTab('search');runSearch();e.target.blur();}});
 const ovrEl=document.getElementById('ovrDisplay');
 function editOVR(){
  const entered=prompt('Enter your new Overall Rating (OVR):',String(data.ovr??79));
