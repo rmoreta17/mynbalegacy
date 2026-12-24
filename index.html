@@ -1572,6 +1572,23 @@ function parseSearchQuery(q){
  if(/^(plus|\+)(\s+games?)?$/.test(q))return {type:'pm',sign:1};
  if(/^(minus|-)(\s+games?)?$/.test(q))return {type:'pm',sign:-1};
  if(/^(\+\/-|plus\/minus|plus minus)(\s+games?)?$/.test(q))return {type:'pm',sign:0};
+ // Plus/minus amounts: "more than +5" = +5 or higher, "more than -5" = -5 or lower,
+ // ranges like "games with 0 to +5 +/-", exact like "+5 +/-".
+ m=q.match(/^(?:games?\s+with\s+)?([+-]?\d+)\s*(?:to|through|thru|-)\s*([+-]?\d+)\s*(?:\+\/-|plus\/minus|plus minus)?(?:\s+games?)?$/);
+ if(m&&(/[+-]/.test(m[1])||/[+-]/.test(m[2])||/\+\/-|plus/.test(q))){
+  const a=Number(m[1]),b=Number(m[2]);
+  return {type:'pmrange',min:Math.min(a,b),max:Math.max(a,b)};
+ }
+ m=q.match(/^(?:more than|at least|over|above|greater than|higher than)\s*([+-]\d+)\s*(?:\+\/-|plus\/minus|plus minus)?(?:\s+games?)?$/);
+ if(m){const v=Number(m[1]);return v>=0?{type:'pmrange',min:v,max:Infinity}:{type:'pmrange',min:-Infinity,max:v};}
+ m=q.match(/^(?:less than|under|below|lower than|worse than)\s*([+-]\d+)\s*(?:\+\/-|plus\/minus|plus minus)?(?:\s+games?)?$/);
+ if(m){const v=Number(m[1]);return v<=0?{type:'pmrange',min:-Infinity,max:v}:{type:'pmrange',min:-Infinity,max:v};}
+ m=q.match(/^([+-]\d+)\s*(?:or more|or higher|and up|\+)$/);
+ if(m)return {type:'pmrange',min:Number(m[1]),max:Infinity};
+ m=q.match(/^([+-]\d+)\s*(?:or less|or lower|and down)$/);
+ if(m)return {type:'pmrange',min:-Infinity,max:Number(m[1])};
+ m=q.match(/^(?:games?\s+with\s+)?([+-]\d+)\s*(?:\+\/-|plus\/minus|plus minus)(?:\s+games?)?$/);
+ if(m)return {type:'pmrange',min:Number(m[1]),max:Number(m[1])};
  // Win/loss filters.
  if(/^(wins?|won|victories)(\s+only|\s+games?)?$/.test(q))return {type:'result',result:'W'};
  if(/^(losses?|lost|defeats)(\s+only|\s+games?)?$/.test(q))return {type:'result',result:'L'};
@@ -1650,6 +1667,7 @@ function gameMatches(g,p){
   return p.type==='exact'?actual===p.value:actual>=p.min;
  }
  if(p.type==='pm'){if(g.pm===undefined||g.pm===null||g.pm==='')return false;const n=Number(g.pm)||0;return p.sign===0?n!==0:(p.sign>0?n>0:n<0);}
+ if(p.type==='pmrange'){if(g.pm===undefined||g.pm===null||g.pm==='')return false;const n=Number(g.pm)||0;return n>=p.min&&n<=p.max;}
  if(p.type==='result')return String(g.result||'').toUpperCase().startsWith(p.result);
  return (String(g.date||'')+' '+(g.opponent||'')+' '+(g.season||'')+' '+(g.gameType||'')).toLowerCase().includes(p.value);
 }
