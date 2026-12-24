@@ -758,6 +758,8 @@ function parseBoxScoreText(text){
   else{const mm=clean.match(new RegExp('\\b'+team+'\\b'));if(mm)idx=mm.index;}
   if(idx>=0)found.push({team,idx});
   else{
+   const alias={'Philadelphia 76ers':/\b(76ers?|sixers?|7bers?|76s)\b/i,'Portland Trail Blazers':/\bblazers?\b/i,'Oklahoma City Thunder':/\bthunder\b/i,'Golden State Warriors':/\bwarriors?\b/i,'Los Angeles Lakers':/\blakers?\b/i,'New York Knicks':/\bknicks?\b/i,'San Antonio Spurs':/\bspurs?\b/i,'New Orleans Pelicans':/\bpelicans?\b/i}[team];
+   if(alias){const am=clean.match(alias);if(am)found.push({team,idx:am.index});}
    const nick=team.split(' ').slice(-1)[0];
    if(nick.length>3&&team.includes(' ')&&team!=='Brooklyn Nets'){
     const m=clean.match(new RegExp('\\b'+nick.replace(/s$/,'')+'s?\\b','i'));
@@ -1210,20 +1212,27 @@ function logoColorBucket(r,g,b){
 }
 function matchLogoShares(shares){
  const adj={};let tot=0;
- for(const k in shares){if(['blue','white','gray','yellow'].includes(k))continue;adj[k]=shares[k];tot+=shares[k];}
+ const courtYellow=(shares.yellow||0)>0.15;
+ for(const k in shares){if(['blue','white','gray','yellow'].includes(k))continue;if(courtYellow&&(k==='gold'||k==='orange'))continue;adj[k]=shares[k];tot+=shares[k];}
  if(!tot)return null;
  for(const k in adj)adj[k]/=tot;
  const scored=[];
  for(const team in TEAM_LOGO_COLORS){
   if(team==='Brooklyn Nets')continue;
   const sig=TEAM_LOGO_COLORS[team];let score=0,extra=0,missing=0;
+  let present=0;
   for(const k in sig){
    if(['blue','white','gray','yellow'].includes(k))continue;
    score+=Math.min(adj[k]||0,sig[k]);
-   if((adj[k]||0)<0.03)missing+=sig[k];
+   if((adj[k]||0)<0.03)missing+=sig[k];else present++;
   }
   for(const k in adj)if(!(k in sig))extra+=adj[k];
-  scored.push({team,score:score-extra-missing*0.25});
+  let finalScore=score-extra-missing*0.25;
+  if(team==='Miami Heat'&&(adj.pink||0)<0.2)finalScore-=0.5;
+  // One color alone (e.g. just the red of a 76ers logo, whose blue blends
+  // into the panel) is not enough to name a team confidently.
+  if(present<2)finalScore=Math.min(finalScore,0.5);
+  scored.push({team,score:finalScore});
  }
  scored.sort((a,b)=>b.score-a.score);
  return {team:scored[0].team,score:scored[0].score,second:scored[1].team,secondScore:scored[1].score};
@@ -1271,7 +1280,7 @@ function detectOpponentLogo(img,boxScore){
  if(!m)return null;
  // Confident on a strong score, or on a weak score that still crushes
  // the runner-up (Heat 0.19 vs next -0.81 when bounds cropped the logo).
- return {...m,side:oppSide,confident:(m.score>=0.55&&(m.score-m.secondScore)>=0.07)||(m.score>=0.15&&(m.score-m.secondScore)>=0.6)};
+ return {...m,side:oppSide,confident:(m.score>=0.62&&(m.score-m.secondScore)>=0.12)||(m.score>=0.15&&(m.score-m.secondScore)>=0.6)};
 }
 
 function statRowNearBand(data,canvasHeight,mapCenterY,band){
