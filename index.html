@@ -188,6 +188,7 @@ header::before{background:linear-gradient(0deg,rgba(0,0,0,.18),transparent 55%);
 
 
 /* Compact box score table */
+.stats-divider{height:3px;background:#4a5158;border-radius:999px;margin:20px 0 6px}
 .boxscore-wrap{overflow:auto;max-height:455px;scrollbar-width:thin;scrollbar-color:#4a5158 #15181b;-webkit-overflow-scrolling:touch}
 .boxscore-wrap::-webkit-scrollbar{width:8px;height:8px}
 .boxscore-wrap::-webkit-scrollbar-thumb{background:#4a5158;border-radius:8px}
@@ -275,6 +276,7 @@ dialog.game-modal{max-width:min(560px,calc(100% - 24px));max-height:94dvh}
   <div class="stat-card"><div class="stat-label">FG%</div><div class="stat-value">—</div></div><div class="stat-card"><div class="stat-label">3PT%</div><div class="stat-value">—</div></div>
  </div>
  <div class="double-grid" id="doubleGrid"><div class="stat-card"><div class="stat-label">FT%</div><div class="stat-value">—</div></div><div class="stat-card"><div class="stat-label">DOUBLE-DOUBLES</div><div class="stat-value">0</div></div><div class="stat-card"><div class="stat-label">TRIPLE-DOUBLES</div><div class="stat-value">0</div></div></div>
+ <div class="stats-divider"></div>
  <div class="record-grid" id="recordGrid"></div>
  <div class="form-actions dashboard-log-action"><button class="action" type="button" id="openGameLog">＋ Log a Game</button></div>
  <p class="small">Statistics are calculated from the game log entries saved in this browser. Add each game in the Game Log tab to keep your archive current.</p>
@@ -397,9 +399,9 @@ function renderDashboard(){
  const filter=document.getElementById('seasonFilter'),old=filter.value;filter.innerHTML='<option value="All">All Seasons</option>'+seasons().map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');if(old&&[...filter.options].some(o=>o.value===old))filter.value=old;
  const selected=filter.value||'2027-28 (S1)',games=(Array.isArray(data.games)?data.games:[]).filter(g=>g&&(selected==='All'||String(g.season||'2027-28 (S1)')===selected)&&matchesScope(g,scope)),a=aggregate(games),n=a.games;
  const totals=[['GAMES',a.games],['POINTS',fmtMain(a.pts)],['REBOUNDS',fmtMain(a.reb)],['ASSISTS',fmtMain(a.ast)],['STEALS',fmtMain(a.stl)],['BLOCKS',fmtMain(a.blk)],['PLUS/MINUS',pmTotalHtml(a.pm)],['FG%',`${a.fgm} - ${a.fga} / ${pct(a.fgm,a.fga)}`]];
- const right=[['POINTS / GAME',avg(a.pts,n)],['REBOUNDS / GAME',avg(a.reb,n)],['ASSISTS / GAME',avg(a.ast,n)],['STEALS / GAME',avg(a.stl,n)],['BLOCKS / GAME',avg(a.blk,n)],['+/- / GAME',avg(a.pm,n)],['3 POINTERS MADE',a.tpm],['3PT%',`${a.tpm} - ${a.tpa} / ${pct(a.tpm,a.tpa)}`]];
- document.getElementById('statsGrid').innerHTML=totals.map((x,i)=>card(x[0],x[1])+card(right[i][0],right[i][1])).join('');
- document.getElementById('doubleGrid').innerHTML=card('FT%',`${a.ftm} - ${a.fta} / ${pct(a.ftm,a.fta)}`)+card('DOUBLE-DOUBLES',a.dd)+card('TRIPLE-DOUBLES',a.td);
+ const right=[['MINUTES',Number.isInteger(a.min)?a.min:a.min.toFixed(1)],['POINTS / GAME',avg(a.pts,n)],['REBOUNDS / GAME',avg(a.reb,n)],['ASSISTS / GAME',avg(a.ast,n)],['STEALS / GAME',avg(a.stl,n)],['BLOCKS / GAME',avg(a.blk,n)],['+/- / GAME',avg(a.pm,n)],['3PT%',`${a.tpm} - ${a.tpa} / ${pct(a.tpm,a.tpa)}`]];
+ document.getElementById('statsGrid').innerHTML=totals.map((x,i)=>card(x[0],x[1])+(right[i]?card(right[i][0],right[i][1]):'')).join('');
+ const dg=document.getElementById('doubleGrid');dg.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';dg.innerHTML=card('FT%',`${a.ftm} - ${a.fta} / ${pct(a.ftm,a.fta)}`)+card('DOUBLE-DOUBLES',a.dd)+card('TRIPLE-DOUBLES',a.td);
  document.getElementById('ovrDisplay').textContent=data.ovr??79;
 }
 function teamNameHtml(name){
