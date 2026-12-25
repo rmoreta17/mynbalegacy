@@ -870,7 +870,7 @@ function parseBoxScoreText(text){
    const a=Number(awayM[1]),b=Number(homeM[1]);
    if(a>=70&&a<=220&&b>=70&&b<=220){result.awayScore=a;result.homeScore=b;}
    const lower=clean.toLowerCase();
-   const netsLost=/over the nets|beat the nets|defeat(ed|s)? the nets|nets (fall|falls|fell|lose|loses|lost)/.test(lower);
+   const netsLost=/over the nets|beat the nets|defeat(ed|s)? the nets|dominat\w* the nets|crush\w* the nets|nets (fall|falls|fell|lose|loses|lost)/.test(lower);
    const netsWon=/nets (win|wins|won|beat|defeat|destroy|top|edge)/.test(lower)||/victory over the [a-z]/.test(lower)&&lower.indexOf('nets')<lower.indexOf('victory');
    if(netsLost){result.teamScore=Math.min(a,b);result.oppScore=Math.max(a,b);}
    else if(netsWon){result.teamScore=Math.max(a,b);result.oppScore=Math.min(a,b);}
@@ -879,7 +879,7 @@ function parseBoxScoreText(text){
  if(result.teamScore==null&&/\bAWAY\b/i.test(clean)&&/\bHOME\b/i.test(clean)){
   const scores=[...new Set([...clean.matchAll(/\b(\d{2,3})\b/g)].map(x=>Number(x[1])).filter(n=>n>=70&&n<=220))];
   const lower=clean.toLowerCase();
-  const netsLost=/over the nets|beat the nets|defeat(ed|s)? the nets|nets (fall|falls|fell|lose|loses|lost)/.test(lower);
+  const netsLost=/over the nets|beat the nets|defeat(ed|s)? the nets|dominat\w* the nets|crush\w* the nets|nets (fall|falls|fell|lose|loses|lost)/.test(lower);
   const netsWon=/nets (win|wins|won|beat|defeat|destroy|top|edge)/.test(lower);
   if(scores.length>=2&&(netsLost||netsWon)){
    result.teamScore=netsLost?Math.min(...scores.slice(0,2)):Math.max(...scores.slice(0,2));
@@ -961,6 +961,12 @@ function findScreenBounds(img,anchorY){
  const y0=rows.start/h,y1=rows.end/h;
  let x0=cols.start/w,x1=cols.end/w;
  if(y1-y0<0.25||y1-y0>0.92||x1-x0<0.4)return null;
+ // A clean Xbox screenshot is already the full 16:9 frame, but its dark
+ // Simcast header has low contrast, so bounds can collapse onto just the
+ // table (y starting ~59%) and crop out the date, opponent and scores.
+ // A landscape frame whose "screen" starts that low is a screenshot:
+ // read the whole image instead.
+ if(img.naturalWidth/img.naturalHeight>=1.5&&y0>0.35)return null;
  // The Box Score left panel (team names, logos, quarter scores) is dark
  // blue with low contrast, so column detection can start at the table
  // (~32%) and crop the whole panel out — opponent and scores vanish.
@@ -1500,7 +1506,7 @@ async function scanBoxScorePhoto(file){
   parsed.row=bestRow;
   debugTexts.push('Stats row picked: '+bestRow.min+' MIN, '+bestRow.pts+' PTS, '+bestRow.reb+' REB, '+bestRow.ast+' AST, '+bestRow.stl+' STL, '+bestRow.blk+' BLK, '+bestRow.tov+' TO, FG '+bestRow.fg+', 3PT '+bestRow.tp+', FT '+bestRow.ft+(rowIsMathOk(bestRow)?' (points math checks out)':' (points math does NOT check out — check the stats)'));
  }
- const logo=!parsed.opponent?detectOpponentLogo(img,debugTexts.some(t=>/attendance|pondance/i.test(t))):null;
+ const logo=(!parsed.opponent||parsed.teamScore==null)?detectOpponentLogo(img,debugTexts.some(t=>/attendance|pondance/i.test(t))):null;
  if(logo){
   debugTexts.push('Logo match: '+logo.team+' ('+logo.side+' logo, score '+logo.score.toFixed(2)+', next '+logo.second+' '+logo.secondScore.toFixed(2)+')'+(logo.confident?'':' — not confident enough to use'));
   if(!parsed.opponent&&logo.confident)parsed.opponent=logo.team;
