@@ -1575,6 +1575,13 @@ function parseSearchQuery(q){
  }
  m=range.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s*-\s*(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
  if(m)return {type:'daterange',from:m[3]+m[1].padStart(2,'0')+m[2].padStart(2,'0'),to:m[6]+m[4].padStart(2,'0')+m[5].padStart(2,'0')};
+ // Weekday searches: "fridays in nov 2027", "friday games in november",
+ // "games on fridays in 2027", or just "fridays".
+ const weekdays={sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6,sun:0,mon:1,tue:2,tues:2,wed:3,thu:4,thur:4,thurs:4,fri:5,sat:6};
+ m=q.match(/^(?:games?\s+(?:played\s+)?on\s+)?([a-z]+)s?(?:\s+games?)?(?:\s+in\s+([a-z]+)(?:\s+(\d{4}))?|\s+in\s+(\d{4}))?$/);
+ if(m&&weekdays[m[1]]!==undefined&&(!m[2]||months[m[2]])){
+  return {type:'weekday',dow:weekdays[m[1]],month:m[2]?months[m[2]]:null,year:m[3]||m[4]||null};
+ }
  m=q.match(/^([a-z]+)\s+(\d{4})$/);
  if(m&&months[m[1]])return {type:'month',month:months[m[1]],year:m[2]};
  if(months[q])return {type:'monthname',month:months[q]};
@@ -1664,6 +1671,12 @@ function gameMatches(g,p){
  if(p.type==='daterange'){if(!d||!d.year)return false;const key=d.year+d.month+d.day;return key>=p.from&&key<=p.to;}
  if(p.type==='day')return !!d&&d.day===p.day;
  if(p.type==='month')return !!d&&d.month===p.month&&d.year===p.year;
+ if(p.type==='weekday'){
+  if(!d||!d.year)return false;
+  if(p.month&&d.month!==p.month)return false;
+  if(p.year&&d.year!==p.year)return false;
+  return new Date(Date.UTC(Number(d.year),Number(d.month)-1,Number(d.day))).getUTCDay()===p.dow;
+ }
  if(p.type==='monthname'){if(d)return d.month===p.month;const raw=String(g.date||'').trim().toLowerCase();const short={ '01':'jan','02':'feb','03':'mar','04':'apr','05':'may','06':'jun','07':'jul','08':'aug','09':'sep','10':'oct','11':'nov','12':'dec'}[p.month];const full={ '01':'january','02':'february','03':'march','04':'april','05':'may','06':'june','07':'july','08':'august','09':'september','10':'october','11':'november','12':'december'}[p.month];return raw.startsWith(short)||raw.startsWith(full);}
  if(p.type==='pctexact'||p.type==='pctthreshold'){
   const made=p.stat==='3pt'?num(g,'tpm'):p.stat==='fg'?num(g,'fgm'):num(g,'ftm');
