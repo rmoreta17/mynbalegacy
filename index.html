@@ -1763,6 +1763,19 @@ ovrEl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventD
  // pointerdown + preventDefault keeps the keyboard open while tapping Next
  nextBtn.addEventListener('pointerdown',e=>{e.preventDefault();go(1);});
  prevBtn.addEventListener('pointerdown',e=>{e.preventDefault();go(-1);});
+ // iOS Safari: the keyboard covers fixed bottom:0 elements, so lift the bar
+ // to sit right above the keyboard using the visual viewport.
+ function liftBar(){
+  if(!window.visualViewport){bar.style.bottom='0px';return;}
+  const vv=window.visualViewport;
+  const covered=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
+  bar.style.bottom=covered+'px';
+ }
+ if(window.visualViewport){
+  window.visualViewport.addEventListener('resize',liftBar);
+  window.visualViewport.addEventListener('scroll',liftBar);
+ }
+ form.addEventListener('focusin',()=>{liftBar();setTimeout(liftBar,300);setTimeout(liftBar,600);});
 })();
 load();renderAll();
 try{
