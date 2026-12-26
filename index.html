@@ -275,6 +275,17 @@ header{background-image:linear-gradient(135deg,rgba(0,0,0,1),rgba(0,0,0,.31) 45%
 #photoModal .game-modal-card{width:min(720px,100%)}
 #photoModal img.big{display:block;width:100%;max-height:62vh;object-fit:contain;background:#000;border-radius:12px}
 #photoCaption{width:100%;margin-top:12px;min-height:64px}
+
+/* Season Archive, smoother */
+.season-choice{padding:16px}
+.season-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.season-head strong{font-size:17px;margin:0}
+.season-head span{color:#9aa1a8;font-size:13px}
+.season-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px}
+.season-stat{text-align:center}
+.season-stat b{display:block;font-size:19px;line-height:1.15}
+.season-stat span{display:block;color:#9aa1a8;font-size:11px;letter-spacing:.6px;margin-top:2px}
+.season-stat small{display:block;color:#6f767e;font-size:11px;margin-top:1px}
 </style>
 </head>
 <body>
@@ -576,7 +587,7 @@ function awardSortValue(x){
 function renderList(id,items,fields){const el=document.getElementById(id);el.innerHTML=items.length?items.map((x,i)=>`<div class="item"><strong>${fields(x).title}</strong><p>${fields(x).body}</p><button class="secondary" onclick="confirmDelete(this,()=>deleteItem('${id}',${i}))">Delete</button></div>`).join(''):'<div class="empty">Nothing recorded yet.</div>'}
 function renderAll(){
  renderDashboard();renderGames();
- document.getElementById('seasonList').innerHTML=seasons().map(s=>{const a=aggregate(data.games.filter(g=>g.season===s&&countsTowardCareerStats(g)));return `<div class="item season-choice" role="button" tabindex="0" onclick="openSeason('${esc(s)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSeason('${esc(s)}')}"><strong>${esc(s)}</strong><p>${a.games} GP | ${fmtMain(a.pts)} PTS (${avg(a.pts,a.games)}) | ${fmtMain(a.reb)} REB (${avg(a.reb,a.games)}) | ${fmtMain(a.ast)} AST (${avg(a.ast,a.games)}) | ${fmtMain(a.stl)} STL (${avg(a.stl,a.games)}) | ${fmtMain(a.blk)} BLK (${avg(a.blk,a.games)}) | ${a.tpm} 3PM</p></div>`}).join('');
+ document.getElementById('seasonList').innerHTML=seasons().map(s=>{const a=aggregate(data.games.filter(g=>g.season===s&&countsTowardCareerStats(g)));const cell=(v,label,total)=>`<div class="season-stat"><b>${v}</b><span>${label}</span><small>${total}</small></div>`;return `<div class="item season-choice" role="button" tabindex="0" onclick="openSeason('${esc(s)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSeason('${esc(s)}')}"><div class="season-head"><strong>${esc(s)}</strong><span>${a.games} GP</span></div><div class="season-stats">${cell(avg(a.pts,a.games),'PPG',fmtMain(a.pts)+' PTS')}${cell(avg(a.reb,a.games),'RPG',fmtMain(a.reb)+' REB')}${cell(avg(a.ast,a.games),'APG',fmtMain(a.ast)+' AST')}${cell(avg(a.stl,a.games),'SPG',fmtMain(a.stl)+' STL')}${cell(avg(a.blk,a.games),'BPG',fmtMain(a.blk)+' BLK')}${cell(a.tpm,'3PM','total')}</div></div>`}).join('');
  const awardFilter=document.getElementById('awardsSeasonFilter'),oldAward=awardFilter.value;awardFilter.innerHTML='<option value="All">All Seasons</option>'+seasons().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');if(oldAward&&[...awardFilter.options].some(o=>o.value===oldAward))awardFilter.value=oldAward;else awardFilter.value=document.getElementById('seasonFilter').value||'2027-28 (S1)';renderAwards();
  const playoffFilter=document.getElementById('playoffSeasonFilter'),oldPlayoff=playoffFilter.value;playoffFilter.innerHTML='<option value="All">All Seasons</option>'+seasons().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');playoffFilter.value=(oldPlayoff&&(oldPlayoff==='All'||seasons().includes(oldPlayoff)))?oldPlayoff:'All';renderPlayoffs();
  renderMilestones();
