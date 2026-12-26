@@ -38,7 +38,7 @@ nav button.active{background:#f4f4f4;color:#080808;border-color:#fff}
 main{max-width:1100px;margin:0 auto;padding:24px 18px 60px}
 .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 18px;flex-wrap:wrap}
 h2{font-size:24px;margin:0;border-left:5px solid #eee;padding-left:14px}
-select,input,textarea{background:#0d1012;border:1px solid #394047;color:#fff;border-radius:10px;padding:12px;font:inherit;min-width:0}
+select,input,textarea{color-scheme:dark;background:#0d1012;border:1px solid #394047;color:#fff;border-radius:10px;padding:12px;font:inherit;min-width:0}
 select{min-width:150px}.stats-layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .stat-card{background:var(--panel);border:1px solid #30363b;border-radius:17px;padding:18px 20px;min-height:104px;box-shadow:0 5px 18px #0005}
 .stat-label{color:#aeb4ba;font-size:13px;letter-spacing:1.1px;text-transform:uppercase;margin-bottom:12px}
@@ -240,6 +240,22 @@ dialog.game-modal{max-width:min(560px,calc(100% - 24px));max-height:94dvh}
 #nextStatBar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:none;justify-content:flex-end;gap:6px;padding:6px 10px calc(6px + env(safe-area-inset-bottom));background:#171a1df2;border-top:1px solid #3a4046;backdrop-filter:blur(8px)}
 #nextStatBar button{background:#f4f4f4;color:#080808;border:0;border-radius:8px;padding:7px 16px;font-size:14px;font-weight:800;cursor:pointer}
 #nextStatBar .prev-stat{background:#2a2f34;color:#f5f5f5}
+
+.date-wheel-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:none;align-items:flex-end}
+.date-wheel-overlay.open{display:flex}
+.date-wheel-sheet{background:#1c1c1e;width:100%;border-radius:18px 18px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.6)}
+.date-wheel-bar{display:flex;justify-content:space-between;align-items:center;padding:4px 2px 10px}
+.date-wheel-bar button{background:none;border:0;color:#0a84ff;font-size:17px;font-weight:600;padding:6px 4px;cursor:pointer}
+.date-wheel-title{color:#fff;font-size:16px;font-weight:700}
+.date-wheels{position:relative;display:flex;gap:6px}
+.date-wheel{flex:1;height:200px;overflow-y:auto;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;text-align:center;mask-image:linear-gradient(transparent,#000 28%,#000 72%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 28%,#000 72%,transparent)}
+.date-wheel::-webkit-scrollbar{display:none}
+.date-wheel.month{flex:1.5}
+.date-wheel-item{height:40px;line-height:40px;scroll-snap-align:center;color:#8e8e93;font-size:19px;white-space:nowrap}
+.date-wheel-item.selected{color:#fff;font-weight:700}
+.date-wheel-pad{height:80px}
+.date-wheel-band{position:absolute;left:0;right:0;top:80px;height:40px;background:rgba(255,255,255,.09);border-radius:10px;pointer-events:none}
+input[name="date"][readonly]{cursor:pointer}
 </style>
 </head>
 <body>
@@ -291,7 +307,7 @@ dialog.game-modal{max-width:min(560px,calc(100% - 24px));max-height:94dvh}
   <details id="scanDebug" style="display:none;margin:0 0 12px"><summary class="small">What the scanner read</summary><pre id="scanDebugText" style="white-space:pre-wrap;font-size:11px;max-height:220px;overflow:auto"></pre></details>
   <form id="gameForm">
    <div class="form-grid">
-    <label>Date<input name="date" type="text"  placeholder="" autocomplete="off"></label>
+    <label>Date<input name="date" type="text" readonly autocomplete="off"></label>
     <label>Season<select name="season" required><option value="2027-28 (S1)">2027-28 (S1)</option><option value="2028-29 (S2)">2028-29 (S2)</option><option value="2029-30 (S3)">2029-30 (S3)</option><option value="2030-31 (S4)">2030-31 (S4)</option><option value="2031-32 (S5)">2031-32 (S5)</option><option value="2032-33 (S6)">2032-33 (S6)</option><option value="2033-34 (S7)">2033-34 (S7)</option><option value="2034-35 (S8)">2034-35 (S8)</option><option value="2035-36 (S9)">2035-36 (S9)</option><option value="2036-37 (S10)">2036-37 (S10)</option><option value="2037-38 (S11)">2037-38 (S11)</option><option value="2038-39 (S12)">2038-39 (S12)</option><option value="2039-40 (S13)">2039-40 (S13)</option><option value="2040-41 (S14)">2040-41 (S14)</option><option value="2041-42 (S15)">2041-42 (S15)</option><option value="2042-43 (S16)">2042-43 (S16)</option><option value="2043-44 (S17)">2043-44 (S17)</option><option value="2044-45 (S18)">2044-45 (S18)</option><option value="2045-46 (S19)">2045-46 (S19)</option><option value="2046-47 (S20)">2046-47 (S20)</option><option value="2047-48 (S21)">2047-48 (S21)</option><option value="2048-49 (S22)">2048-49 (S22)</option><option value="2049-50 (S23)">2049-50 (S23)</option><option value="2050-51 (S24)">2050-51 (S24)</option><option value="2051-52 (S25)">2051-52 (S25)</option></select></label>
     <label>Game #<input name="game" type="number" inputmode="numeric" pattern="[0-9]*" min="1" required></label>
     <label>Game Type<select name="gameType"><option>Regular Season</option><option>NBA Cup</option><option>NBA Cup Finals</option><option>All-Star</option><option>Play-In</option><option>East First Round</option><option>East Semi Finals</option><option>East Conference Finals</option><option>NBA Finals</option><option>Olympic Games</option></select></label>
@@ -331,7 +347,7 @@ dialog.game-modal{max-width:min(560px,calc(100% - 24px));max-height:94dvh}
 <section id="milestones" class="hidden">
  <div class="section-head"><h2>Milestones &amp; Records</h2></div>
  <div class="panel"><form id="milestoneForm"><div class="form-grid">
-  <label>Milestone / Record<input name="achievement" required></label><label>Date<input name="date" required></label><label>Opponent<select name="opponent"><option value="" disabled selected>Select opponent</option><option>Philadelphia 76ers</option><option>Milwaukee Bucks</option><option>Chicago Bulls</option><option>Cleveland Cavaliers</option><option>Boston Celtics</option><option>LA Clippers</option><option>Memphis Grizzlies</option><option>Atlanta Hawks</option><option>Miami Heat</option><option>Charlotte Hornets</option><option>Utah Jazz</option><option>Sacramento Kings</option><option>New York Knicks</option><option>Los Angeles Lakers</option><option>Orlando Magic</option><option>Dallas Mavericks</option><option>Brooklyn Nets</option><option>Denver Nuggets</option><option>Indiana Pacers</option><option>New Orleans Pelicans</option><option>Detroit Pistons</option><option>Toronto Raptors</option><option>Houston Rockets</option><option>San Antonio Spurs</option><option>Phoenix Suns</option><option>Oklahoma City Thunder</option><option>Minnesota Timberwolves</option><option>Portland Trail Blazers</option><option>Golden State Warriors</option><option>Washington Wizards</option><option disabled>──────── All-Star Teams ────────</option><option>East All-Stars</option><option>West All-Stars</option><option disabled>──────── International Teams ────────</option><option>Australia</option><option>Brazil</option><option>Canada</option><option>France</option><option>Germany</option><option>Greece</option><option>Philippines</option><option>Puerto Rico</option><option>Slovenia</option><option>Spain</option><option>South Sudan</option><option>USA</option><option>World</option></select></label>
+  <label>Milestone / Record<input name="achievement" required></label><label>Date<input name="date" type="text" readonly required></label><label>Opponent<select name="opponent"><option value="" disabled selected>Select opponent</option><option>Philadelphia 76ers</option><option>Milwaukee Bucks</option><option>Chicago Bulls</option><option>Cleveland Cavaliers</option><option>Boston Celtics</option><option>LA Clippers</option><option>Memphis Grizzlies</option><option>Atlanta Hawks</option><option>Miami Heat</option><option>Charlotte Hornets</option><option>Utah Jazz</option><option>Sacramento Kings</option><option>New York Knicks</option><option>Los Angeles Lakers</option><option>Orlando Magic</option><option>Dallas Mavericks</option><option>Brooklyn Nets</option><option>Denver Nuggets</option><option>Indiana Pacers</option><option>New Orleans Pelicans</option><option>Detroit Pistons</option><option>Toronto Raptors</option><option>Houston Rockets</option><option>San Antonio Spurs</option><option>Phoenix Suns</option><option>Oklahoma City Thunder</option><option>Minnesota Timberwolves</option><option>Portland Trail Blazers</option><option>Golden State Warriors</option><option>Washington Wizards</option><option disabled>──────── All-Star Teams ────────</option><option>East All-Stars</option><option>West All-Stars</option><option disabled>──────── International Teams ────────</option><option>Australia</option><option>Brazil</option><option>Canada</option><option>France</option><option>Germany</option><option>Greece</option><option>Philippines</option><option>Puerto Rico</option><option>Slovenia</option><option>Spain</option><option>South Sudan</option><option>USA</option><option>World</option></select></label>
  </div><div class="form-actions"><button class="action" id="milestoneSubmit">Add Milestone</button><button class="secondary" type="button" id="cancelEditMilestone" style="display:none">Cancel Edit</button><button class="secondary" type="button" id="refillLastMilestone">Refill Last Milestone</button></div></form></div><div id="milestoneList" class="item-list"></div>
 </section>
 <section id="playoffs" class="hidden">
@@ -358,6 +374,12 @@ dialog.game-modal{max-width:min(560px,calc(100% - 24px));max-height:94dvh}
 </section>
 
 </main>
+<div class="date-wheel-overlay" id="dateWheelOverlay"><div class="date-wheel-sheet">
+<div class="date-wheel-bar"><button type="button" id="dateWheelCancel">Cancel</button><span class="date-wheel-title" id="dateWheelTitle"></span><button type="button" id="dateWheelDone">Done</button></div>
+<div class="date-wheels"><div class="date-wheel-band"></div>
+<div class="date-wheel month" id="wheelMonth"></div><div class="date-wheel" id="wheelDay"></div><div class="date-wheel" id="wheelYear"></div>
+</div></div></div>
+
 <dialog id="gameModal" class="game-modal" aria-labelledby="gameModalTitle"><div class="game-modal-card"><button class="secondary modal-close" type="button" onclick="closeGameModal()">Close ✕</button><h2 id="gameModalTitle">Game Box Score</h2><div id="gameModalContent"></div></div></dialog>
 <footer>RAFAEL MORETA • MYNBA CAREER ARCHIVE • BROOKLYN NETS</footer>
 <div id="nextStatBar"><button type="button" class="prev-stat" id="prevStatBtn">‹ Prev</button><button type="button" id="nextStatBtn">Next ›</button></div>
@@ -447,6 +469,8 @@ function parseDateValue(v){
  if(mo<0||mo>11||d<1||d>31)return null;
  return {y,mo,d,key:`${y}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,label:`${MONTH_NAMES[mo]} ${d}, ${y}`};
 }
+function toDateInputValue(v){const p=parseDateValue(v);return p?p.key:''}
+function toStoredDate(v){const p=parseDateValue(v);return p?p.label:(v||'')}
 function formatDateCell(v){const p=parseDateValue(v);if(!p)return esc(v||'—');return `<span class="date-main">${MONTH_NAMES[p.mo]} ${p.d}</span><span class="date-year">${p.y}</span>`}
 function scoreText(g){const a=num(g,'teamScore'),b=num(g,'oppScore');return (a||b)?`${a} – ${b}`:'—'}
 function fmtMain(n){return Number(n||0).toLocaleString('en-US')}
@@ -691,7 +715,7 @@ const editing={games:null,awards:null,records:null,playoffs:null};
 const EDIT_UI={games:['gameForm','gameSubmit','cancelEditGame','Save Game'],awards:['awardForm','awardSubmit','cancelEditAward','Add Award'],records:['milestoneForm','milestoneSubmit','cancelEditMilestone','Add Milestone'],playoffs:['playoffForm','playoffSubmit','cancelEditPlayoff','Save Series']};
 function setEditing(key,i){editing[key]=i;const[,submitId,cancelId,defaultText]=EDIT_UI[key];document.getElementById(submitId).textContent=i==null?defaultText:'Save Changes';document.getElementById(cancelId).style.display=i==null?'none':'';if(key==='games')document.getElementById('gameFormTitle').textContent=i==null?'Add a Game':'Edit Game';}
 function cancelEdit(key){document.getElementById(EDIT_UI[key][0]).reset();setEditing(key,null);}
-function startEdit(key,i,tab,values){const form=document.getElementById(EDIT_UI[key][0]);Object.entries(values).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v??''});setEditing(key,i);showTab(tab);form.scrollIntoView({behavior:'smooth',block:'start'});}
+function startEdit(key,i,tab,values){const form=document.getElementById(EDIT_UI[key][0]);Object.entries(values).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=k==='date'?toStoredDate(v):(v??'')});setEditing(key,i);showTab(tab);form.scrollIntoView({behavior:'smooth',block:'start'});}
 function editGame(i){const g=data.games[i];if(!g)return;startEdit('games',i,'gamelog',{date:g.date||'',season:g.season||'',game:g.game??'',gameType:normalizeGameType(g.gameType||g.phase||'Regular Season'),opponent:g.opponent||'',result:String(g.result||'W').toUpperCase().startsWith('L')?'L':'W',teamScore:g.teamScore??'',oppScore:g.oppScore??'',min:g.min??'',pts:g.pts??'',reb:g.reb??'',ast:g.ast??'',stl:g.stl??'',blk:g.blk??'',tov:g.tov??'',pf:g.pf??'',pm:g.pm??'',fg:`${num(g,'fgm')}-${num(g,'fga')}`,tp:`${num(g,'tpm')}-${num(g,'tpa')}`,ft:`${num(g,'ftm')}-${num(g,'fta')}`});}
 function editAward(i){const x=data.awards[i];if(!x)return;startEdit('awards',i,'awards',{season:x.season||'',award:normalizeAwardName(x.award),details:x.details||''});}
 function editMilestone(i){const x=data.records[i];if(!x)return;startEdit('records',i,'milestones',{achievement:x.achievement||'',date:x.date||'',opponent:x.opponent||x.context||''});}
@@ -714,14 +738,14 @@ document.getElementById('scopeFilter').addEventListener('change',renderDashboard
 document.getElementById('playoffSeasonFilter').addEventListener('change',renderPlayoffs);
 document.getElementById('awardsSeasonFilter').addEventListener('change',renderAwards);
 document.getElementById('gameForm').addEventListener('submit',e=>{
- e.preventDefault();const f=new FormData(e.target),g={};for(const [k,v] of f.entries())g[k]=v;
+ e.preventDefault();const f=new FormData(e.target),g={};for(const [k,v] of f.entries())g[k]=v;g.date=toStoredDate(g.date);
  const fg=parseMadeAttempted(g.fg),tp=parseMadeAttempted(g.tp),ft=parseMadeAttempted(g.ft);
  if(!fg||!tp||!ft){alert('Enter FG, 3PT and FT like 7-16.');return;}
  [g.fgm,g.fga]=fg;[g.tpm,g.tpa]=tp;[g.ftm,g.fta]=ft;delete g.fg;delete g.tp;delete g.ft;
  ['game','teamScore','oppScore','min','pts','reb','ast','stl','blk','pf','tov'].forEach(k=>g[k]=Number(g[k]||0));g.pm=g.pm===''||g.pm==null?'':Number(String(g.pm).replace('+',''))||0;
  if(editing.games!=null&&data.games[editing.games])data.games[editing.games]={...data.games[editing.games],...g};else data.games.push(g);save();e.target.reset();e.target.elements.season.value=g.season;setEditing('games',null);renderAll();showTab('gamelog');
 });
-function bindForm(id,key){document.getElementById(id).addEventListener('submit',e=>{e.preventDefault();const obj=Object.fromEntries(new FormData(e.target).entries());const wasEditing=editing[key]!=null&&!!data[key][editing[key]];if(wasEditing)data[key][editing[key]]={...data[key][editing[key]],...obj};else data[key].push(obj);save();e.target.reset();if(e.target.elements.season)e.target.elements.season.value=wasEditing&&obj.season?obj.season:'2027-28 (S1)';setEditing(key,null);renderAll()})}
+function bindForm(id,key){document.getElementById(id).addEventListener('submit',e=>{e.preventDefault();const obj=Object.fromEntries(new FormData(e.target).entries());if(obj.date!=null)obj.date=toStoredDate(obj.date);const wasEditing=editing[key]!=null&&!!data[key][editing[key]];if(wasEditing)data[key][editing[key]]={...data[key][editing[key]],...obj};else data[key].push(obj);save();e.target.reset();if(e.target.elements.season)e.target.elements.season.value=wasEditing&&obj.season?obj.season:'2027-28 (S1)';setEditing(key,null);renderAll()})}
 bindForm('awardForm','awards');bindForm('playoffForm','playoffs');bindForm('milestoneForm','records');
 document.getElementById('cancelEditGame').addEventListener('click',()=>cancelEdit('games'));
 document.getElementById('cancelEditAward').addEventListener('click',()=>cancelEdit('awards'));
@@ -732,7 +756,7 @@ function refillLast(formId,entries,label,mapFn){
  const last=entries[entries.length-1];
  if(!last){alert(`Save ${label} first, then you can refill it.`);return;}
  const form=document.getElementById(formId),values=mapFn?mapFn(last):last;
- Object.entries(values).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v??''});
+ Object.entries(values).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=k==='date'?toStoredDate(v):(v??'')});
 }
 document.getElementById('refillLastAward')?.addEventListener('click',()=>{setEditing('awards',null);refillLast('awardForm',data.awards,'an award',x=>({season:x.season||'',award:normalizeAwardName(x.award),details:x.details||''}))});
 document.getElementById('refillLastMilestone')?.addEventListener('click',()=>{setEditing('records',null);refillLast('milestoneForm',data.records,'a milestone',x=>({achievement:x.achievement||'',date:x.date||'',opponent:x.opponent||x.context||''}))});
@@ -741,7 +765,8 @@ document.getElementById('refillLastGame').addEventListener('click',()=>{
  setEditing('games',null);
  const last=data.games[data.games.length-1];if(!last){alert('Save a game first, then you can refill its stats.');return;}
  const form=document.getElementById('gameForm');
- ['date','game','season','gameType','opponent','result','teamScore','oppScore','min','pts','reb','ast','stl','blk','tov','pf','pm'].forEach(k=>{if(form.elements[k])form.elements[k].value=last[k]??'';});
+ ['game','season','gameType','opponent','result','teamScore','oppScore','min','pts','reb','ast','stl','blk','tov','pf','pm'].forEach(k=>{if(form.elements[k])form.elements[k].value=last[k]??'';});
+ form.elements.date.value=toStoredDate(last.date);
  form.elements.fg.value=`${num(last,'fgm')}-${num(last,'fga')}`;form.elements.tp.value=`${num(last,'tpm')}-${num(last,'tpa')}`;form.elements.ft.value=`${num(last,'ftm')}-${num(last,'fta')}`;
 
 });
@@ -1527,7 +1552,7 @@ async function scanBoxScorePhoto(file){
   set('fg',parsed.row.fg,'FG');set('tp',parsed.row.tp,'3PT');set('ft',parsed.row.ft,'FT');
  }
  set('opponent',parsed.opponent,'opponent');
- set('date',parsed.date,'date');
+ set('date',toStoredDate(parsed.date),'date');
  if(parsed.date){
   const pd=parseDateValue(parsed.date);
   if(pd){
@@ -1796,6 +1821,65 @@ ovrEl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventD
  }
  form.addEventListener('focusin',()=>{liftBar();setTimeout(liftBar,300);setTimeout(liftBar,600);});
 })();
+// iPhone-style scroll wheel date picker
+(function(){
+ const overlay=document.getElementById('dateWheelOverlay');
+ const wheels={month:document.getElementById('wheelMonth'),day:document.getElementById('wheelDay'),year:document.getElementById('wheelYear')};
+ const ITEM=40;let target=null,sel={month:0,day:1,year:2027};
+ const years=[];for(let y=2026;y<=2052;y++)years.push(y);
+ function daysIn(m,y){return new Date(y,m+1,0).getDate()}
+ function build(wheel,labels){
+  wheel.innerHTML='<div class="date-wheel-pad"></div>'+labels.map((t,i)=>`<div class="date-wheel-item" data-i="${i}">${t}</div>`).join('')+'<div class="date-wheel-pad"></div>';
+  wheel.querySelectorAll('.date-wheel-item').forEach(el=>el.addEventListener('click',()=>wheel.scrollTo({top:Number(el.dataset.i)*ITEM,behavior:'smooth'})));
+ }
+ function mark(wheel,idx){wheel.querySelectorAll('.date-wheel-item').forEach((el,i)=>el.classList.toggle('selected',i===idx))}
+ function title(){document.getElementById('dateWheelTitle').textContent=`${MONTH_NAMES[sel.month]} ${sel.day}, ${sel.year}`}
+ function syncDayWheel(){
+  const max=daysIn(sel.month,sel.year);if(sel.day>max)sel.day=max;
+  build(wheels.day,Array.from({length:max},(_,i)=>i+1));
+  wheels.day.scrollTop=(sel.day-1)*ITEM;mark(wheels.day,sel.day-1);
+ }
+ function onScroll(kind){
+  const wheel=wheels[kind];let t;
+  wheel.addEventListener('scroll',()=>{
+   clearTimeout(t);
+   t=setTimeout(()=>{
+    const idx=Math.max(0,Math.round(wheel.scrollTop/ITEM));
+    if(kind==='month'){sel.month=Math.min(11,idx);mark(wheel,sel.month);syncDayWheel();}
+    if(kind==='day'){sel.day=Math.min(daysIn(sel.month,sel.year),idx+1);mark(wheel,sel.day-1);}
+    if(kind==='year'){sel.year=years[Math.min(years.length-1,idx)];mark(wheel,years.indexOf(sel.year));syncDayWheel();}
+    title();
+   },70);
+  },{passive:true});
+ }
+ build(wheels.month,MONTH_NAMES);build(wheels.year,years);syncDayWheel();
+ onScroll('month');onScroll('day');onScroll('year');
+ function open(input){
+  target=input;
+  let p=parseDateValue(input.value);
+  if(!p&&input.form&&input.form.id==='gameForm'&&data.games.length)p=parseDateValue(data.games[data.games.length-1].date);
+  if(!p){const n=new Date();p={y:Math.max(2027,n.getFullYear()),mo:n.getMonth(),d:n.getDate()};}
+  sel={month:p.mo,day:p.d,year:Math.min(2052,Math.max(2026,p.y))};
+  overlay.classList.add('open');
+  requestAnimationFrame(()=>{
+   wheels.month.scrollTop=sel.month*ITEM;mark(wheels.month,sel.month);
+   wheels.year.scrollTop=years.indexOf(sel.year)*ITEM;mark(wheels.year,years.indexOf(sel.year));
+   syncDayWheel();title();
+  });
+ }
+ function close(){overlay.classList.remove('open');target=null;}
+ document.querySelectorAll('input[name="date"][readonly]').forEach(inp=>{
+  inp.addEventListener('click',()=>open(inp));
+  inp.addEventListener('focus',()=>inp.blur());
+ });
+ document.getElementById('dateWheelCancel').addEventListener('click',close);
+ overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
+ document.getElementById('dateWheelDone').addEventListener('click',()=>{
+  if(target){target.value=`${MONTH_NAMES[sel.month]} ${sel.day}, ${sel.year}`;target.dispatchEvent(new Event('change',{bubbles:true}));}
+  close();
+ });
+})();
+
 load();renderAll();
 try{
  const savedTab=localStorage.getItem('mynbaLegacyCurrentTab');
