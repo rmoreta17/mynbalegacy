@@ -427,11 +427,14 @@ function renderDashboard(){
  document.getElementById('ovrDisplay').textContent=data.ovr??79;
 }
 function teamNameHtml(name){
- // First word on top, the rest underneath: Miami / Heat,
- // Oklahoma / City Thunder, Portland / Trail Blazers.
- const words=String(name||'').trim().split(/\s+/).filter(Boolean);
+ // City on top, team name underneath: Miami / Heat,
+ // Oklahoma City / Thunder, Portland / Trail Blazers.
+ const display=String(name||'').trim()==='LA Clippers'?'Los Angeles Clippers':name;
+ const words=String(display||'').trim().split(/\s+/).filter(Boolean);
  if(words.length<2)return esc(name);
- return `<span class="team-line">${esc(words[0])}</span><span class="team-line">${esc(words.slice(1).join(' '))}</span>`;
+ const twoWordCities=['Oklahoma City','Golden State','Los Angeles','New York','San Antonio'];
+ const top=twoWordCities.includes(words.slice(0,2).join(' '))?2:1;
+ return `<span class="team-line">${esc(words.slice(0,top).join(' '))}</span><span class="team-line">${esc(words.slice(top).join(' '))}</span>`;
 }
 function pmText(g){if(g.pm===undefined||g.pm===null||g.pm==='')return '—';const n=Number(g.pm)||0;return n>0?'+'+n:''+n}
 function pmTotalText(n){return n>0?'+'+n:''+n}
