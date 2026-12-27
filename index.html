@@ -286,6 +286,9 @@ header{background-image:linear-gradient(135deg,rgba(0,0,0,1),rgba(0,0,0,.31) 45%
 .season-stat b{display:block;font-size:19px;line-height:1.15}
 .season-stat span{display:block;color:#9aa1a8;font-size:11px;letter-spacing:.6px;margin-top:2px}
 .season-stat small{display:block;color:#6f767e;font-size:11px;margin-top:1px}
+
+#photoCaptionText{margin:14px 2px 4px;font-size:16px;line-height:1.45;cursor:pointer}
+#photoCaptionText:empty{display:none}
 </style>
 </head>
 <body>
@@ -421,7 +424,7 @@ header{background-image:linear-gradient(135deg,rgba(0,0,0,1),rgba(0,0,0,.31) 45%
 </div></div></div>
 
 <dialog id="gameModal" class="game-modal" aria-labelledby="gameModalTitle"><div class="game-modal-card"><button class="secondary modal-close" type="button" onclick="closeGameModal()">Close ✕</button><h2 id="gameModalTitle">Game Box Score</h2><div id="gameModalContent"></div></div></dialog>
-<dialog id="photoModal" class="game-modal"><div class="game-modal-card"><button class="secondary modal-close" type="button" id="photoClose">Close ✕</button><h2>Photo</h2><img class="big" id="photoBig" alt="Career photo"><textarea id="photoCaption" placeholder="Write a caption…"></textarea><div class="form-actions"><button class="action" type="button" id="photoSaveCaption">Save Caption</button><button class="secondary" type="button" id="photoDelete">Delete</button></div></div></dialog>
+<dialog id="photoModal" class="game-modal"><div class="game-modal-card"><button class="secondary modal-close" type="button" id="photoClose">Close ✕</button><h2>Photo</h2><img class="big" id="photoBig" alt="Career photo"><p id="photoCaptionText" title="Tap to open the game from this date"></p><textarea id="photoCaption" placeholder="Write a caption…"></textarea><div class="form-actions"><button class="secondary" type="button" id="photoEditCaption">Edit Caption</button><button class="action" type="button" id="photoSaveCaption">Save Caption</button><button class="secondary" type="button" id="photoDelete">Delete</button></div></div></dialog>
 <footer>RAFAEL MORETA • MYNBA CAREER ARCHIVE • BROOKLYN NETS</footer>
 <div id="nextStatBar"><button type="button" class="prev-stat" id="prevStatBtn">‹ Prev</button><button type="button" id="nextStatBtn">Next ›</button></div>
 <script>
@@ -1953,12 +1956,15 @@ async function addCareerPhotos(files){
  renderPhotos();
  if(files.length===1&&careerPhotos[0])openPhoto(careerPhotos[0].id);
 }
-function openPhoto(id){const x=careerPhotos.find(p=>p.id===id);if(!x)return;openPhotoId=id;document.getElementById('photoBig').src=x.img;document.getElementById('photoCaption').value=x.caption||'';const d=document.getElementById('photoModal');if(d.showModal)d.showModal();else d.setAttribute('open','');}
+function photoCaptionDate(text){const months={january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11,jan:0,feb:1,mar:2,apr:3,jun:5,jul:6,aug:7,sep:8,sept:8,oct:9,nov:10,dec:11};const t=String(text||'');let m=t.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/i);if(m)return new Date(+m[3],months[m[1].toLowerCase()],+m[2]);m=t.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/);if(m)return new Date(+m[3],+m[1]-1,+m[2]);return null;}
+function openPhoto(id){const x=careerPhotos.find(p=>p.id===id);if(!x)return;openPhotoId=id;document.getElementById('photoBig').src=x.img;document.getElementById('photoCaption').value=x.caption||'';document.getElementById('photoCaptionText').textContent=x.caption||'';const has=!!(x.caption||'').trim();document.getElementById('photoCaption').style.display=has?'none':'';document.getElementById('photoSaveCaption').style.display=has?'none':'';document.getElementById('photoEditCaption').style.display=has?'':'none';const d=document.getElementById('photoModal');if(d.showModal)d.showModal();else d.setAttribute('open','');}
 function closePhoto(){const d=document.getElementById('photoModal');if(d.close)d.close();else d.removeAttribute('open');openPhotoId=null;}
 document.getElementById('addPhotosBtn')?.addEventListener('click',()=>document.getElementById('photoInput').click());
 document.getElementById('photoInput')?.addEventListener('change',e=>{addCareerPhotos([...e.target.files]);e.target.value='';});
 document.getElementById('photoSearch')?.addEventListener('input',renderPhotos);
 document.getElementById('photoClose')?.addEventListener('click',closePhoto);
+document.getElementById('photoEditCaption')?.addEventListener('click',()=>{document.getElementById('photoCaption').style.display='';document.getElementById('photoSaveCaption').style.display='';document.getElementById('photoEditCaption').style.display='none';document.getElementById('photoCaption').focus();});
+document.getElementById('photoCaptionText')?.addEventListener('click',()=>{const x=careerPhotos.find(p=>p.id===openPhotoId);if(!x)return;const d=photoCaptionDate(x.caption);if(!d){alert('Put a date in the caption first, like December 5, 2027, and tapping it will open that game.');return;}const i=data.games.findIndex(g=>{const gd=photoCaptionDate(g.date);return gd&&gd.getTime()===d.getTime();});if(i<0){alert('No game found for '+d.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})+'.');return;}closePhoto();openGameModal(i);});
 document.getElementById('photoSaveCaption')?.addEventListener('click',async()=>{const x=careerPhotos.find(p=>p.id===openPhotoId);if(!x)return;x.caption=document.getElementById('photoCaption').value.trim();try{await photoStore('readwrite',st=>st.put(x));}catch(e){}renderPhotos();closePhoto();});
 document.getElementById('photoDelete')?.addEventListener('click',function(){confirmDelete(this,async()=>{const id=openPhotoId;try{await photoStore('readwrite',st=>st.delete(id));}catch(e){}careerPhotos=careerPhotos.filter(p=>p.id!==id);renderPhotos();closePhoto();});});
 loadPhotos();
