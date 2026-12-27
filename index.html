@@ -364,7 +364,7 @@ header{background-image:linear-gradient(135deg,rgba(0,0,0,1),rgba(0,0,0,.31) 45%
    <div class="form-actions"><button class="action" type="submit" id="gameSubmit">Save Game</button><button class="secondary" type="button" id="cancelEditGame" style="display:none">Cancel Edit</button><button class="secondary" type="button" id="refillLastGame">Refill Last Game</button><button class="secondary" type="reset">Clear Form</button></div>
   </form>
  </div>
- <div class="panel"><h3 style="margin-top:0">Box Score</h3><div class="table-wrap boxscore-wrap"><table><thead><tr><th>Season</th><th>Game #</th><th>Date</th><th>Game Type</th><th>Opponent</th><th>Score</th><th>W/L</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TOV</th><th>PF</th><th>+/-</th><th>FG M - A<br>FG%</th><th>3PT M - A<br>3PT%</th><th>FT M - A<br>FT%</th><th></th></tr></thead><tbody id="gameRows"></tbody></table></div><div class="toolbar" style="margin-top:16px"><button class="secondary" id="exportData">Export Backup</button><label class="secondary" style="display:inline-flex;align-items:center;gap:8px">Import Backup<input id="importData" type="file" accept="application/json" style="max-width:180px;padding:0;border:0"></label></div></div>
+ <div class="panel"><h3 style="margin-top:0">Box Score</h3><div class="table-wrap boxscore-wrap"><table><thead><tr><th>Season</th><th>Game #</th><th>Date</th><th>Game Type</th><th>Opponent</th><th>Score</th><th>W/L</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TOV</th><th>PF</th><th>+/-</th><th>FG M - A<br>FG%</th><th>3PT M - A<br>3PT%</th><th>FT M - A<br>FT%</th><th></th></tr></thead><tbody id="gameRows"></tbody></table></div><div class="toolbar" style="margin-top:16px"><button class="secondary" id="exportData">Export Backup</button><label class="secondary" style="display:inline-flex;align-items:center;gap:8px">Import Backup<input id="importData" type="file" accept="application/json" style="max-width:180px;padding:0;border:0"></label></div></div>
 </section>
 
 <section id="seasons" class="hidden">
@@ -411,7 +411,7 @@ header{background-image:linear-gradient(135deg,rgba(0,0,0,1),rgba(0,0,0,.31) 45%
   <button class="secondary" type="button" id="clearSearch">Clear</button></div>
   <div id="searchSummary" style="margin:18px 0"></div>
   <div class="table-wrap boxscore-wrap"><table><thead><tr>
-   <th>Season</th><th>Game #</th><th>Date</th><th>Game Type</th><th>Opponent</th><th>Score</th><th>W/L</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TOV</th><th>PF</th><th>+/-</th><th>FG M - A<br>FG%</th><th>3PT M - A<br>3PT%</th><th>FT M - A<br>FT%</th>
+   <th>Season</th><th>Game #</th><th>Date</th><th>Game Type</th><th>Opponent</th><th>Score</th><th>W/L</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TOV</th><th>PF</th><th>+/-</th><th>FG M - A<br>FG%</th><th>3PT M - A<br>3PT%</th><th>FT M - A<br>FT%</th>
   </tr></thead><tbody id="searchRows"></tbody></table></div>
  </div>
 </section>
@@ -485,11 +485,11 @@ function pmTotalText(n){return n>0?'+'+n:''+n}
 function pmHtml(g){const t=pmText(g);if(t==='—')return t;const n=Number(g.pm)||0;return n>0?`<span class="result-w">${t}</span>`:n<0?`<span class="result-l">${t}</span>`:t}
 function pmTotalHtml(n){const t=pmTotalText(n);return n>0?`<span class="result-w">${t}</span>`:n<0?`<span class="result-l">${t}</span>`:t}
 function boxScoreRow(g,i,actions){
- return `<tr onclick="openGameModal(${i})"><td>${esc(g.season)}</td><td>${esc(g.game||i+1)}</td><td>${formatDateCell(g.date)}</td><td>${esc(normalizeGameType(g.gameType||g.phase||'Regular Season'))}</td><td>${teamNameHtml(g.opponent)}</td><td>${scoreText(g)}</td><td>${resultHtml(g)}</td><td>${num(g,'pts')}</td><td>${num(g,'reb')}</td><td>${num(g,'ast')}</td><td>${num(g,'stl')}</td><td>${num(g,'blk')}</td><td>${num(g,'tov')}</td><td>${num(g,'pf')}</td><td>${pmHtml(g)}</td><td>${num(g,'fgm')} - ${num(g,'fga')} / ${pct(num(g,'fgm'),num(g,'fga'))}</td><td>${num(g,'tpm')} - ${num(g,'tpa')} / ${pct(num(g,'tpm'),num(g,'tpa'))}</td><td>${num(g,'ftm')} - ${num(g,'fta')} / ${pct(num(g,'ftm'),num(g,'fta'))}</td>${actions?`<td><button class="secondary small-delete" onclick="event.stopPropagation();editGame(${i})">Edit</button> <button class="secondary small-delete" onclick="event.stopPropagation();confirmDelete(this,()=>deleteGame(${i}))">Delete</button></td>`:''}</tr>`;
+ return `<tr onclick="openGameModal(${i})"><td>${esc(g.season)}</td><td>${esc(g.game||i+1)}</td><td>${formatDateCell(g.date)}</td><td>${esc(normalizeGameType(g.gameType||g.phase||'Regular Season'))}</td><td>${teamNameHtml(g.opponent)}</td><td>${scoreText(g)}</td><td>${resultHtml(g)}</td><td>${num(g,'min')}</td><td>${num(g,'pts')}</td><td>${num(g,'reb')}</td><td>${num(g,'ast')}</td><td>${num(g,'stl')}</td><td>${num(g,'blk')}</td><td>${num(g,'tov')}</td><td>${num(g,'pf')}</td><td>${pmHtml(g)}</td><td>${num(g,'fgm')} - ${num(g,'fga')} / ${pct(num(g,'fgm'),num(g,'fga'))}</td><td>${num(g,'tpm')} - ${num(g,'tpa')} / ${pct(num(g,'tpm'),num(g,'tpa'))}</td><td>${num(g,'ftm')} - ${num(g,'fta')} / ${pct(num(g,'ftm'),num(g,'fta'))}</td>${actions?`<td><button class="secondary small-delete" onclick="event.stopPropagation();editGame(${i})">Edit</button> <button class="secondary small-delete" onclick="event.stopPropagation();confirmDelete(this,()=>deleteGame(${i}))">Delete</button></td>`:''}</tr>`;
 }
 function renderGames(){
  const rows=document.getElementById('gameRows');const visible=data.games.map((g,i)=>({g,i})).reverse().filter(({g})=>!gameLogSeriesFilter||(String(g.season)===gameLogSeriesFilter.season&&String(g.gameType||g.phase||'')===gameLogSeriesFilter.round&&String(g.opponent||'')===gameLogSeriesFilter.opponent));document.getElementById('gameCount').textContent=visible.length+' games recorded'+(gameLogSeriesFilter?' in selected series':'');const clearBtn=document.getElementById('clearSeriesFilter');if(clearBtn)clearBtn.style.display=gameLogSeriesFilter?'inline-block':'none';
- rows.innerHTML=visible.length?visible.map(({g,i})=>boxScoreRow(g,i,true)).join(''):'<tr><td colspan="18" class="muted">No games recorded yet.</td></tr>';
+ rows.innerHTML=visible.length?visible.map(({g,i})=>boxScoreRow(g,i,true)).join(''):'<tr><td colspan="19" class="muted">No games recorded yet.</td></tr>';
 }
 function openGameModal(i){
  const g=data.games[i];if(!g)return;
@@ -1844,7 +1844,7 @@ function runSearch(){
   </div><p class="small">${matches.length} game${matches.length===1?'':'s'} matched “${esc(q)}”${excludedFromTotals&&!explicitNonCareer?` — totals above exclude ${excludedFromTotals} NBA Cup Finals / Play-In game${excludedFromTotals===1?'':'s'}`:''}</p>`;
  }
  document.getElementById('searchSummary').innerHTML=summary;
- document.getElementById('searchRows').innerHTML=matches.length?matches.map(g=>boxScoreRow(g,data.games.indexOf(g),false)).join(''):'<tr><td colspan="18" class="muted">No matching games.</td></tr>';
+ document.getElementById('searchRows').innerHTML=matches.length?matches.map(g=>boxScoreRow(g,data.games.indexOf(g),false)).join(''):'<tr><td colspan="19" class="muted">No matching games.</td></tr>';
 }
 document.getElementById('runSearch')?.addEventListener('click', runSearch);
 document.getElementById('clearSearch')?.addEventListener('click', ()=>{
