@@ -936,11 +936,18 @@ function parseBoxScoreText(text){
  }
  // Simcast AWAY/HOME score with a headline result, e.g.
  // "AWAY 127 HOME 121 ... victory over the Nets" -> Nets get the smaller score.
+ if(result.teamScore==null&&/AWAY|\bAWA\b|\bWAY\b/i.test(text)&&/HOME/i.test(text)){
+  // Scores sit left-to-right under AWAY/HOME; OCR may read 139 as "1.39".
+  const head=String(text).split(/TEAM COMPARISON|BOX SCORE/i)[0];
+  const scoreToks=[...head.matchAll(/\b(\d{2,3})\b|\b1\.(\d{2})\b/g)].map(x=>x[2]?Number('1'+x[2]):Number(x[1])).filter(n=>n>=70&&n<=220);
+  const uniq=[...new Set(scoreToks)];
+  if(uniq.length>=2){result.awayScore=uniq[0];result.homeScore=uniq[1];}
+ }
  if(result.teamScore==null){
   const awayM=clean.match(/AWAY\D{0,12}?(\d{2,3})/i),homeM=clean.match(/HOME\D{0,12}?(\d{2,3})/i);
   if(awayM&&homeM){
    const a=Number(awayM[1]),b=Number(homeM[1]);
-   if(a>=70&&a<=220&&b>=70&&b<=220){result.awayScore=a;result.homeScore=b;}
+   if(a>=70&&a<=220&&b>=70&&b<=220&&a!==b&&result.awayScore==null){result.awayScore=a;result.homeScore=b;}
    const lower=clean.toLowerCase();
    const netsLost=/over the nets|beat the nets|defeat(ed|s)? the nets|dominat\w* the nets|crush\w* the nets|nets (fall|falls|fell|lose|loses|lost)/.test(lower);
    const netsWon=/nets (win|wins|won|beat|defeat|destroy|top|edge)/.test(lower)||/victory over the [a-z]/.test(lower)&&lower.indexOf('nets')<lower.indexOf('victory');
@@ -1148,6 +1155,14 @@ function rowFromStatTokens(lineText){
  let pm=null;
  const signed=[...String(lineText).replace(/[–—]/g,'-').matchAll(/(?:^|\s)([+-])(\d{1,2})(?=\s|$)/g)];
  if(signed.length){const last=signed[signed.length-1];const mag=Number(last[2]);const tail=tokens.length>=shootAt+6?Number(tokens[shootAt+5]):null;if(tail===null||tail===mag)pm=last[1]==='-'?-mag:mag;}
+ // FT column garbled to a bare number (e.g. "7-12" read as "2"): the
+ // points total still determines FT made exactly. Fill made, leave
+ // attempts blank for Rafael instead of inventing a 2-2.
+ let ftPartial=false;
+ if(!/[-/.]/.test(tokens[shootAt+2])&&singles[1]!=null){
+  const derivedFt=singles[1]-(2*(shoot[0][0]-shoot[1][0])+3*shoot[1][0]);
+  if(derivedFt>=0&&derivedFt<=30){shoot[2]=[derivedFt,null];ftPartial=true;}
+ }
  const mathPts=2*(shoot[0][0]-shoot[1][0])+3*shoot[1][0]+shoot[2][0];
  // Remember whether the points as READ matched the shooting math,
  // before correcting a misread points number. A garbled row must not
@@ -1155,11 +1170,11 @@ function rowFromStatTokens(lineText){
  // When PTS itself was washed out, derive it from the shooting line —
  // that is arithmetic, not a guess — but mark the row partial so a
  // complete read of the same row still wins over it.
- const partial=singles[0]==null||singles[1]==null||singles[2]==null;
+ const partial=singles[0]==null||singles[1]==null||singles[2]==null||ftPartial;
  const mathOk=singles[1]==null?mathPts>0:singles[1]===mathPts;
  if(mathPts>0&&singles[1]!==mathPts)singles[1]=mathPts;
  return {min:singles[0],pts:singles[1],reb:singles[2],ast:singles[3],stl:singles[4],blk:singles[5],tov:singles[6],
-  fg:`${shoot[0][0]}-${shoot[0][1]}`,tp:`${shoot[1][0]}-${shoot[1][1]}`,ft:`${shoot[2][0]}-${shoot[2][1]}`,pf:(pf>=0&&pf<=6)?pf:0,pm,mathOk,partial};
+  fg:`${shoot[0][0]}-${shoot[0][1]}`,tp:`${shoot[1][0]}-${shoot[1][1]}`,ft:shoot[2][1]==null?`${shoot[2][0]}-`:`${shoot[2][0]}-${shoot[2][1]}`,pf:(pf>=0&&pf<=6)?pf:0,pm,mathOk,partial};
 }
 function rowIsMathOk(row){
  if(!row)return false;
@@ -1291,7 +1306,7 @@ function logoColorBucket(r,g,b){
 function matchLogoShares(shares){
  const adj={};let tot=0;
  const courtYellow=(shares.yellow||0)>0.15;
- for(const k in shares){if(['blue','white','gray','yellow'].includes(k))continue;if(courtYellow&&(k==='gold'||k==='orange'))continue;adj[k]=shares[k];tot+=shares[k];}
+ for(const k in shares){if(['blue','white','gray','yellow','black'].includes(k))continue;if(courtYellow&&(k==='gold'||k==='orange'))continue;adj[k]=shares[k];tot+=shares[k];}
  if(!tot)return null;
  for(const k in adj)adj[k]/=tot;
  const scored=[];
@@ -1300,7 +1315,7 @@ function matchLogoShares(shares){
   const sig=TEAM_LOGO_COLORS[team];let score=0,extra=0,missing=0;
   let present=0;
   for(const k in sig){
-   if(['blue','white','gray','yellow'].includes(k))continue;
+   if(['blue','white','gray','yellow','black'].includes(k))continue;
    score+=Math.min(adj[k]||0,sig[k]);
    if((adj[k]||0)<0.03)missing+=sig[k];else present++;
   }
@@ -1386,7 +1401,7 @@ function statRowNearBand(data,canvasHeight,mapCenterY,band){
   if(!row)continue;
   const photoY=mapCenterY(line.centerY/canvasHeight);
   const dist=Math.abs(photoY-bandCenter);
-  if(dist>0.04)continue;
+  if(dist>0.018)continue;
   const score=dist+(rowIsMathOk(row)?0:0.05);
   if(!best||score<best.score)best={score,row};
  }
@@ -1430,12 +1445,12 @@ async function scanBoxScorePhoto(file){
   cropLines.sort((a,b)=>Math.abs(a.centerY-cropCanvasHeight/2)-Math.abs(b.centerY-cropCanvasHeight/2));
   for(const line of cropLines){
    const row=rowFromLine(line.text)||rowFromStatTokens(line.text.replace(/.*?Moreta/i,''));
-   if(row){parsed.row=row;break;}
+   if(row){row.fromHighlight=true;parsed.row=row;break;}
   }
   if(!parsed.row){
    for(const lineText of String(data.text||'').split(/\n/)){
     const row=rowFromLine(lineText)||rowFromStatTokens(lineText.replace(/.*?Moreta/i,''));
-    if(row){parsed.row=row;break;}
+    if(row){row.fromHighlight=true;parsed.row=row;break;}
    }
   }
   if(!parsed.row){
@@ -1522,7 +1537,7 @@ async function scanBoxScorePhoto(file){
  const pooledRow=bestMoretaRow(rowCandidates);
  // A row read off an actual "R. Moreta" line always beats the generic
  // nearest-row guess, which can land on the teammate above him.
- if(pooledRow&&rowIsMathOk(pooledRow))parsed.row=pooledRow;
+ if(pooledRow&&rowIsMathOk(pooledRow)&&!(parsed.row&&parsed.row.fromHighlight))parsed.row=pooledRow;
  const rowMathOk=rowIsMathOk(parsed.row)&&!(parsed.row&&parsed.row.partial);
  // The highlighted row is the stats source: if it already read clean and
  // the points math checks out, skip the table zooms entirely (faster).
@@ -1574,7 +1589,7 @@ async function scanBoxScorePhoto(file){
   }
  }
  const bestRow=bestMoretaRow(rowCandidates);
- if(bestRow&&(!parsed.row||!rowIsMathOk(parsed.row)||rowIsMathOk(bestRow))){
+ if(bestRow&&!(parsed.row&&parsed.row.fromHighlight)&&(!parsed.row||!rowIsMathOk(parsed.row)||rowIsMathOk(bestRow))){
   parsed.row=bestRow;
   debugTexts.push('Stats row picked: '+bestRow.min+' MIN, '+bestRow.pts+' PTS, '+bestRow.reb+' REB, '+bestRow.ast+' AST, '+bestRow.stl+' STL, '+bestRow.blk+' BLK, '+bestRow.tov+' TO, FG '+bestRow.fg+', 3PT '+bestRow.tp+', FT '+bestRow.ft+(rowIsMathOk(bestRow)?' (points math checks out)':' (points math does NOT check out — check the stats)'));
  }
