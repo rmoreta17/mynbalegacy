@@ -928,6 +928,8 @@ function parseBoxScoreText(text){
    // Recap headlines name the winner first (or the loser with fall/lose),
    // and the bigger number is the winner's score.
    let netsWon=netsIdx>=0&&(oppIdx<0||netsIdx<oppIdx);
+   if(new RegExp('\\b(beat|beating|defeat|defeating|destroy|destroying|top|topping|edge|edging)\\b[^.]{0,30}'+nick.toLowerCase()).test(before))netsWon=true;
+   if(new RegExp(nick.toLowerCase()+'[^.]{0,30}\\b(beat|beating|defeat|defeating|destroy|destroying)\\b[^.]{0,20}nets').test(before))netsWon=false;
    if(/\b(fall|falls|fell|lose|loses|lost|drop|drops|dropped)\b/.test(before)&&!/drops \d/.test(before))netsWon=!netsWon;
    result.teamScore=netsWon?Math.max(a,b):Math.min(a,b);
    result.oppScore=netsWon?Math.min(a,b):Math.max(a,b);
@@ -1147,8 +1149,10 @@ function rowFromStatTokens(lineText){
   else if(tok.length===4)shoot.push([Number(tok.slice(0,2)),Number(tok.slice(2))]);
   else return null;
  }
- if(shoot.some(([m,a])=>m>a||a>45))return null;
- if(shoot[1][0]>shoot[0][0]||shoot[1][1]>shoot[0][1])return null;
+ let shootPartial=false;
+ shoot.forEach(pair=>{if(pair[0]>pair[1]||pair[1]>45){pair[1]=null;shootPartial=true;}});
+ if(shoot[1][0]>shoot[0][0])return null;
+ if(shoot[1][1]!=null&&shoot[0][1]!=null&&shoot[1][1]>shoot[0][1])return null;
  const pf=tokens.length>=shootAt+5?Number(tokens[shootAt+4]):0;
  // Plus/minus is the last column, after OR and FLS, and carries its sign.
  // Only trust it when OCR actually read the + or -; never guess the sign.
@@ -1170,11 +1174,11 @@ function rowFromStatTokens(lineText){
  // When PTS itself was washed out, derive it from the shooting line —
  // that is arithmetic, not a guess — but mark the row partial so a
  // complete read of the same row still wins over it.
- const partial=singles[0]==null||singles[1]==null||singles[2]==null||ftPartial;
+ const partial=singles[0]==null||singles[1]==null||singles[2]==null||ftPartial||shootPartial;
  const mathOk=singles[1]==null?mathPts>0:singles[1]===mathPts;
  if(mathPts>0&&singles[1]!==mathPts)singles[1]=mathPts;
  return {min:singles[0],pts:singles[1],reb:singles[2],ast:singles[3],stl:singles[4],blk:singles[5],tov:singles[6],
-  fg:`${shoot[0][0]}-${shoot[0][1]}`,tp:`${shoot[1][0]}-${shoot[1][1]}`,ft:shoot[2][1]==null?`${shoot[2][0]}-`:`${shoot[2][0]}-${shoot[2][1]}`,pf:(pf>=0&&pf<=6)?pf:0,pm,mathOk,partial};
+  fg:shoot[0][1]==null?`${shoot[0][0]}-`:`${shoot[0][0]}-${shoot[0][1]}`,tp:shoot[1][1]==null?`${shoot[1][0]}-`:`${shoot[1][0]}-${shoot[1][1]}`,ft:shoot[2][1]==null?`${shoot[2][0]}-`:`${shoot[2][0]}-${shoot[2][1]}`,pf:(pf>=0&&pf<=6)?pf:0,pm,mathOk,partial};
 }
 function rowIsMathOk(row){
  if(!row)return false;
