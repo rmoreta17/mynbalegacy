@@ -1469,6 +1469,9 @@ async function scanBoxScorePhoto(file){
  // Zoom all around the picture: over the teams and total score at the top,
  // and over the table to read the stats after ONLY the "R. Moreta" name.
  const zoomRegions=[
+  ['Circled headline and date',0,0.55,0,0.42,false],
+  ['Circled headline and date inverted',0,0.55,0,0.42,true],
+  ['Circled AWAY HOME scores',0.2,0.9,0,0.38,false],
   ['Zoom teams and total score',0,1,0,0.45,false],
   ['Zoom left panel teams and quarters',0,0.36,0,0.72,false],
   ['Zoom left panel bottom team',0,0.4,0.55,1,false],
@@ -1482,7 +1485,7 @@ async function scanBoxScorePhoto(file){
  for(const [label,x0,x1,y0,y1,invert] of zoomRegions){
   // Stop zooming as soon as everything is found. The Box Score page has
   // no date, so quarter rows found = done, no hunting for a date.
-  if(parsed.opponent&&parsed.teamScore!=null&&parsed.oppScore!=null&&(parsed.date||quarterFound))break;
+  if(parsed.opponent&&parsed.teamScore!=null&&parsed.oppScore!=null&&parsed.date)break;
   status.textContent='Zooming in over the teams and total score…';
   const {data}=await Tesseract.recognize(prepZoomCanvas(img,x0,x1,y0,y1,invert),'eng',{tessedit_pageseg_mode:'6'});
   debugTexts.push(label+': '+data.text);
@@ -1583,10 +1586,43 @@ async function scanBoxScorePhoto(file){
   // No band-position guessing: stats come only from the highlighted
   // crop itself or a line that actually carries his name.
  }
+ if(band&&parsed.row&&parsed.row.pm==null){
+  const b=scanScreen||{x0:0,x1:1,y0:0,y1:1};
+  const y0=Math.max(0,(band.start-b.y0)/(b.y1-b.y0)-0.02),y1=Math.min(1,(band.end-b.y0)/(b.y1-b.y0)+0.02);
+  for(const invert of [false,true]){
+   const {data}=await Tesseract.recognize(prepZoomCanvas(img,0.78,1,y0,y1,invert),'eng',{tessedit_pageseg_mode:'6'});
+   debugTexts.push('Circled plus/minus end of row: '+data.text);
+   const pmMatch=String(data.text).replace(/[–—]/g,'-').match(/([+-])\s?(\d{1,2})\b/);
+   if(pmMatch){parsed.row.pm=(pmMatch[1]==='-'?-1:1)*Number(pmMatch[2]);break;}
+  }
+ }
  const bestRow=bestMoretaRow(rowCandidates);
  if(bestRow&&!(parsed.row&&parsed.row.fromHighlight)&&(!parsed.row||!rowIsMathOk(parsed.row)||rowIsMathOk(bestRow))){
   parsed.row=bestRow;
   debugTexts.push('Stats row picked: '+bestRow.min+' MIN, '+bestRow.pts+' PTS, '+bestRow.reb+' REB, '+bestRow.ast+' AST, '+bestRow.stl+' STL, '+bestRow.blk+' BLK, '+bestRow.tov+' TO, FG '+bestRow.fg+', 3PT '+bestRow.tp+', FT '+bestRow.ft+(rowIsMathOk(bestRow)?' (points math checks out)':' (points math does NOT check out — check the stats)'));
+ }
+ // Cross-check headline pair against AWAY/HOME numbers: a garbled
+ // headline ("122-100") loses to the score bug ("109 / 122").
+ if(parsed.awayScore!=null&&parsed.homeScore!=null&&parsed.teamScore!=null&&parsed.oppScore!=null){
+  const pair=[parsed.awayScore,parsed.homeScore];
+  if(!pair.includes(parsed.oppScore)&&pair.includes(parsed.teamScore))parsed.oppScore=pair.find(v=>v!==parsed.teamScore);
+  else if(!pair.includes(parsed.teamScore)&&pair.includes(parsed.oppScore))parsed.teamScore=pair.find(v=>v!==parsed.oppScore);
+ }
+ // Borrow +/- from another read of his own line when the highlighted
+ // crop garbled the sign.
+ if(parsed.row&&(parsed.row.pm==null||parsed.row.min==null)){
+  const cands=moretaRowCandidates(debugTexts.join('\n')).filter(r=>r.pts===parsed.row.pts);
+  const pmCand=cands.find(r=>r.pm!=null);
+  if(pmCand&&parsed.row.pm==null)parsed.row.pm=pmCand.pm;
+  const minCand=cands.find(r=>r.min!=null);
+  if(minCand&&parsed.row.min==null)parsed.row.min=minCand.min;
+ }
+ // Date assembly: month read in one zoom, "19, 2027" in another.
+ if(!parsed.date){
+  const allText=debugTexts.join('\n');
+  const monthMatch=allText.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December)\b/i);
+  const dayYear=allText.match(/\b(\d{1,2})(?:st|nd|rd|th)?,\s*(20\d{2})\b/);
+  if(monthMatch&&dayYear)parsed.date=monthMatch[1][0].toUpperCase()+monthMatch[1].slice(1).toLowerCase()+' '+Number(dayYear[1])+', '+dayYear[2];
  }
  const logo=(!parsed.opponent||parsed.teamScore==null)?detectOpponentLogo(img,debugTexts.some(t=>/attendance|pondance/i.test(t))):null;
  if(logo){
