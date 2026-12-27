@@ -1443,19 +1443,13 @@ async function scanBoxScorePhoto(file){
   })));
   const cropCanvasHeight=cropYellowRow(img,band).height;
   cropLines.sort((a,b)=>Math.abs(a.centerY-cropCanvasHeight/2)-Math.abs(b.centerY-cropCanvasHeight/2));
-  for(const line of cropLines){
+  // ONLY the line through the center of the yellow highlight is his.
+  // If that line does not parse, stats stay blank — never take the
+  // teammate line above/below it from the same crop.
+  if(cropLines.length){
+   const line=cropLines[0];
    const row=rowFromLine(line.text)||rowFromStatTokens(line.text.replace(/.*?Moreta/i,''));
-   if(row){row.fromHighlight=true;parsed.row=row;break;}
-  }
-  if(!parsed.row){
-   for(const lineText of String(data.text||'').split(/\n/)){
-    const row=rowFromLine(lineText)||rowFromStatTokens(lineText.replace(/.*?Moreta/i,''));
-    if(row){row.fromHighlight=true;parsed.row=row;break;}
-   }
-  }
-  if(!parsed.row){
-   const got=parseBoxScoreText(data.text);
-   if(got.row)parsed.row=got.row;
+   if(row){row.fromHighlight=true;parsed.row=row;}
   }
  }
  for(const invert of [false,true]){
@@ -1582,11 +1576,8 @@ async function scanBoxScorePhoto(file){
    rowCandidates.push(...moretaRowCandidates(data.text));
    if(rowIsMathOk(bestMoretaRow(rowCandidates)))break;
   }
-  if(!rowIsMathOk(bestMoretaRow(rowCandidates))&&band){
-   const b=scanScreen||{y0:0,y1:1};
-   const bandRow=statRowNearBand(data,tableCanvas.height,frac=>b.y0+(b.y1-b.y0)*(y0+(y1-y0)*frac),band);
-   if(bandRow){rowCandidates.push(bandRow);debugTexts.push('Stats taken from the highlighted row position in '+label);if(rowIsMathOk(bandRow))break;}
-  }
+  // No band-position guessing: stats come only from the highlighted
+  // crop itself or a line that actually carries his name.
  }
  const bestRow=bestMoretaRow(rowCandidates);
  if(bestRow&&!(parsed.row&&parsed.row.fromHighlight)&&(!parsed.row||!rowIsMathOk(parsed.row)||rowIsMathOk(bestRow))){
