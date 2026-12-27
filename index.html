@@ -476,7 +476,7 @@ function teamNameHtml(name){
  const display=String(name||'').trim()==='LA Clippers'?'Los Angeles Clippers':name;
  const words=String(display||'').trim().split(/\s+/).filter(Boolean);
  if(words.length<2)return esc(name);
- const twoWordCities=['Oklahoma City','Golden State','Los Angeles','New York','San Antonio'];
+ const twoWordCities=['Oklahoma City','Golden State','Los Angeles','New York','San Antonio','New Orleans'];
  const top=twoWordCities.includes(words.slice(0,2).join(' '))?2:1;
  return `<span class="team-line">${esc(words.slice(0,top).join(' '))}</span><span class="team-line">${esc(words.slice(top).join(' '))}</span>`;
 }
