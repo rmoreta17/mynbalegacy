@@ -1682,7 +1682,7 @@ document.getElementById('importData').addEventListener('change',e=>{const file=e
 function parseSearchQuery(q){
  q=(q||'').trim().toLowerCase();
  if(!q)return null;
- let ordinal=/\d(?:st|nd|rd|th)?\s*-\s*(?:[a-z]+\s+)?\d|\b(?:to|through|thru)\b/.test(q)?null:q.match(/(?:games?\s+played\s+on\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)(?:\s+day)?/);
+ let ordinal=/\d(?:st|nd|rd|th)?\s*-\s*(?:[a-z]+\s+)?\d|\b(?:to|through|thru)\b|\b(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+\d/.test(q)?null:q.match(/(?:games?\s+played\s+on\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)(?:\s+day)?/);
  if(ordinal)return {type:'day',day:ordinal[1].padStart(2,'0')};
  let m=q.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
  if(m)return {type:'date',month:m[1].padStart(2,'0'),day:m[2].padStart(2,'0'),year:m[3]};
