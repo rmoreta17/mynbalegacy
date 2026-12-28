@@ -464,10 +464,10 @@ function renderDashboard(){
  const scope=document.getElementById('scopeFilter')?.value||'All';
  const filter=document.getElementById('seasonFilter'),old=filter.value;filter.innerHTML='<option value="All">All Seasons</option>'+seasons().map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');if(old&&[...filter.options].some(o=>o.value===old))filter.value=old;
  const selected=filter.value||'2027-28 (S1)',games=(Array.isArray(data.games)?data.games:[]).filter(g=>g&&(selected==='All'||String(g.season||'2027-28 (S1)')===selected)&&matchesScope(g,scope)),a=aggregate(games),n=a.games;
- const totals=[['GAMES',a.games],['POINTS',fmtMain(a.pts)],['REBOUNDS',fmtMain(a.reb)],['ASSISTS',fmtMain(a.ast)],['STEALS',fmtMain(a.stl)],['BLOCKS',fmtMain(a.blk)],['PLUS/MINUS',pmTotalHtml(a.pm)],['FG%',`${a.fgm} - ${a.fga} / ${pct(a.fgm,a.fga)}`]];
- const right=[['MINUTES',Number.isInteger(a.min)?a.min:a.min.toFixed(1)],['POINTS / GAME',avg(a.pts,n)],['REBOUNDS / GAME',avg(a.reb,n)],['ASSISTS / GAME',avg(a.ast,n)],['STEALS / GAME',avg(a.stl,n)],['BLOCKS / GAME',avg(a.blk,n)],['+/- / GAME',avg(a.pm,n)],['3PT%',`${a.tpm} - ${a.tpa} / ${pct(a.tpm,a.tpa)}`]];
+ const totals=[['GAMES',fmtMain(a.games)],['POINTS',fmtMain(a.pts)],['REBOUNDS',fmtMain(a.reb)],['ASSISTS',fmtMain(a.ast)],['STEALS',fmtMain(a.stl)],['BLOCKS',fmtMain(a.blk)],['PLUS/MINUS',pmTotalHtml(a.pm)],['FG%',`${fmtMain(a.fgm)} - ${fmtMain(a.fga)} / ${pct(a.fgm,a.fga)}`]];
+ const right=[['MINUTES',fmtMain(Number.isInteger(a.min)?a.min:a.min.toFixed(1))],['POINTS / GAME',avg(a.pts,n)],['REBOUNDS / GAME',avg(a.reb,n)],['ASSISTS / GAME',avg(a.ast,n)],['STEALS / GAME',avg(a.stl,n)],['BLOCKS / GAME',avg(a.blk,n)],['+/- / GAME',avg(a.pm,n)],['3PT%',`${fmtMain(a.tpm)} - ${fmtMain(a.tpa)} / ${pct(a.tpm,a.tpa)}`]];
  document.getElementById('statsGrid').innerHTML=totals.map((x,i)=>card(x[0],x[1])+(right[i]?card(right[i][0],right[i][1]):'')).join('');
- const dg=document.getElementById('doubleGrid');dg.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';dg.innerHTML=card('FT%',`${a.ftm} - ${a.fta} / ${pct(a.ftm,a.fta)}`)+card('DOUBLE-DOUBLES',a.dd)+card('TRIPLE-DOUBLES',a.td);
+ const dg=document.getElementById('doubleGrid');dg.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';dg.innerHTML=card('FT%',`${fmtMain(a.ftm)} - ${fmtMain(a.fta)} / ${pct(a.ftm,a.fta)}`)+card('DOUBLE-DOUBLES',fmtMain(a.dd))+card('TRIPLE-DOUBLES',fmtMain(a.td));
  document.getElementById('ovrDisplay').textContent=data.ovr??80;
 }
 function teamNameHtml(name){
@@ -481,7 +481,7 @@ function teamNameHtml(name){
  return `<span class="team-line">${esc(words.slice(0,top).join(' '))}</span><span class="team-line">${esc(words.slice(top).join(' '))}</span>`;
 }
 function pmText(g){if(g.pm===undefined||g.pm===null||g.pm==='')return '—';const n=Number(g.pm)||0;return n>0?'+'+n:''+n}
-function pmTotalText(n){return n>0?'+'+n:''+n}
+function pmTotalText(n){const t=Math.abs(Number(n)||0).toLocaleString('en-US');return n>0?'+'+t:n<0?'-'+t:t}
 function pmHtml(g){const t=pmText(g);if(t==='—')return t;const n=Number(g.pm)||0;return n>0?`<span class="result-w">${t}</span>`:n<0?`<span class="result-l">${t}</span>`:t}
 function pmTotalHtml(n){const t=pmTotalText(n);return n>0?`<span class="result-w">${t}</span>`:n<0?`<span class="result-l">${t}</span>`:t}
 function boxScoreRow(g,i,actions){
@@ -590,7 +590,7 @@ function awardSortValue(x){
 function renderList(id,items,fields){const el=document.getElementById(id);el.innerHTML=items.length?items.map((x,i)=>`<div class="item"><strong>${fields(x).title}</strong><p>${fields(x).body}</p><button class="secondary" onclick="confirmDelete(this,()=>deleteItem('${id}',${i}))">Delete</button></div>`).join(''):'<div class="empty">Nothing recorded yet.</div>'}
 function renderAll(){
  renderDashboard();renderGames();
- document.getElementById('seasonList').innerHTML=seasons().map(s=>{const a=aggregate(data.games.filter(g=>g.season===s&&countsTowardCareerStats(g)));const cell=(v,label,total)=>`<div class="season-stat"><b>${v}</b><span>${label}</span><small>${total}</small></div>`;return `<div class="item season-choice" role="button" tabindex="0" onclick="openSeason('${esc(s)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSeason('${esc(s)}')}"><div class="season-head"><strong>${esc(s)}</strong><span>${a.games} GP</span></div><div class="season-stats">${cell(avg(a.pts,a.games),'PPG',fmtMain(a.pts)+' PTS')}${cell(avg(a.reb,a.games),'RPG',fmtMain(a.reb)+' REB')}${cell(avg(a.ast,a.games),'APG',fmtMain(a.ast)+' AST')}${cell(avg(a.stl,a.games),'SPG',fmtMain(a.stl)+' STL')}${cell(avg(a.blk,a.games),'BPG',fmtMain(a.blk)+' BLK')}${cell(a.tpm,'3PM','total')}</div></div>`}).join('');
+ document.getElementById('seasonList').innerHTML=seasons().map(s=>{const a=aggregate(data.games.filter(g=>g.season===s&&countsTowardCareerStats(g)));const cell=(v,label,total)=>`<div class="season-stat"><b>${v}</b><span>${label}</span><small>${total}</small></div>`;return `<div class="item season-choice" role="button" tabindex="0" onclick="openSeason('${esc(s)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSeason('${esc(s)}')}"><div class="season-head"><strong>${esc(s)}</strong><span>${a.games} GP</span></div><div class="season-stats">${cell(avg(a.pts,a.games),'PPG',fmtMain(a.pts)+' PTS')}${cell(avg(a.reb,a.games),'RPG',fmtMain(a.reb)+' REB')}${cell(avg(a.ast,a.games),'APG',fmtMain(a.ast)+' AST')}${cell(avg(a.stl,a.games),'SPG',fmtMain(a.stl)+' STL')}${cell(avg(a.blk,a.games),'BPG',fmtMain(a.blk)+' BLK')}${cell(fmtMain(a.tpm),'3PM','total')}</div></div>`}).join('');
  const awardFilter=document.getElementById('awardsSeasonFilter'),oldAward=awardFilter.value;awardFilter.innerHTML='<option value="All">All Seasons</option>'+seasons().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');if(oldAward&&[...awardFilter.options].some(o=>o.value===oldAward))awardFilter.value=oldAward;else awardFilter.value=document.getElementById('seasonFilter').value||'2027-28 (S1)';renderAwards();
  const playoffFilter=document.getElementById('playoffSeasonFilter'),oldPlayoff=playoffFilter.value;playoffFilter.innerHTML='<option value="All">All Seasons</option>'+seasons().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');playoffFilter.value=(oldPlayoff&&(oldPlayoff==='All'||seasons().includes(oldPlayoff)))?oldPlayoff:'All';renderPlayoffs();
  renderMilestones();
@@ -1879,13 +1879,13 @@ function runSearch(){
  else if(!matches.length)summary='<p class="muted">No games found for “'+esc(q)+'”.</p>';
  else{
   summary=`<div class="stats-layout" style="margin-bottom:12px">
-   ${card('GAMES',a.games)}${card('PTS / G',avg(a.pts,n))}
+   ${card('GAMES',fmtMain(a.games))}${card('PTS / G',avg(a.pts,n))}
    ${card('POINTS',fmtMain(a.pts))}${card('REB / G',avg(a.reb,n))}
    ${card('REBOUNDS',fmtMain(a.reb))}${card('AST / G',avg(a.ast,n))}
    ${card('ASSISTS',fmtMain(a.ast))}${card('STL / G',avg(a.stl,n))}
    ${card('STEALS',fmtMain(a.stl))}${card('BLK / G',avg(a.blk,n))}
-   ${card('BLOCKS',fmtMain(a.blk))}${card('3PM',a.tpm)}
-   ${card('TURNOVERS',a.tov)}${card('FOULS',a.pf)}
+   ${card('BLOCKS',fmtMain(a.blk))}${card('3PM',fmtMain(a.tpm))}
+   ${card('TURNOVERS',fmtMain(a.tov))}${card('FOULS',fmtMain(a.pf))}
    ${card('PLUS/MINUS',pmTotalHtml(a.pm))}${card('+/- / G',avg(a.pm,n))}
   </div><p class="small">${matches.length} game${matches.length===1?'':'s'} matched “${esc(q)}”${excludedFromTotals&&!explicitNonCareer?` — totals above exclude ${excludedFromTotals} NBA Cup Finals / Play-In game${excludedFromTotals===1?'':'s'}`:''}</p>`;
  }
