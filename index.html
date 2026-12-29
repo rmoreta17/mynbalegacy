@@ -188,6 +188,12 @@ header::before{background:linear-gradient(0deg,rgba(0,0,0,.18),transparent 55%);
 
 
 /* Compact box score table */
+/* Career highs */
+.career-highs-title{margin:22px 0 12px}
+.career-highs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.career-highs .stat-card{min-height:96px;padding:12px 8px;text-align:center;align-items:center;cursor:pointer}
+.career-highs .stat-value{font-size:clamp(24px,5vw,40px)}
+.career-high-sub{font-size:10px;color:#9aa4ae;line-height:1.35;margin-top:4px;overflow-wrap:anywhere}
 .stats-divider{height:3px;background:#4a5158;border-radius:999px;margin:20px 0 6px}
 .boxscore-wrap{overflow:auto;max-height:455px;scrollbar-width:thin;scrollbar-color:#4a5158 #15181b;-webkit-overflow-scrolling:touch}
 .boxscore-wrap::-webkit-scrollbar{width:8px;height:8px}
@@ -325,6 +331,8 @@ header{background-image:linear-gradient(135deg,rgba(0,0,0,1),rgba(0,0,0,.31) 45%
   <div class="stat-card"><div class="stat-label">FG%</div><div class="stat-value">—</div></div><div class="stat-card"><div class="stat-label">3PT%</div><div class="stat-value">—</div></div>
  </div>
  <div class="double-grid" id="doubleGrid"><div class="stat-card"><div class="stat-label">FT%</div><div class="stat-value">—</div></div><div class="stat-card"><div class="stat-label">DOUBLE-DOUBLES</div><div class="stat-value">0</div></div><div class="stat-card"><div class="stat-label">TRIPLE-DOUBLES</div><div class="stat-value">0</div></div></div>
+ <h2 class="career-highs-title">Career Highs</h2>
+ <div class="career-highs" id="careerHighs"></div>
  <div class="stats-divider"></div>
  <div class="record-grid" id="recordGrid"></div>
  <div class="form-actions dashboard-log-action"><button class="action" type="button" id="openGameLog">＋ Log a Game</button></div>
@@ -467,6 +475,16 @@ function renderDashboard(){
  const totals=[['GAMES',fmtMain(a.games)],['POINTS',fmtMain(a.pts)],['REBOUNDS',fmtMain(a.reb)],['ASSISTS',fmtMain(a.ast)],['STEALS',fmtMain(a.stl)],['BLOCKS',fmtMain(a.blk)],['PLUS/MINUS',pmTotalHtml(a.pm)],['FG%',`${fmtMain(a.fgm)} - ${fmtMain(a.fga)} / ${pct(a.fgm,a.fga)}`]];
  const right=[['MINUTES',fmtMain(Number.isInteger(a.min)?a.min:a.min.toFixed(1))],['POINTS / GAME',avg(a.pts,n)],['REBOUNDS / GAME',avg(a.reb,n)],['ASSISTS / GAME',avg(a.ast,n)],['STEALS / GAME',avg(a.stl,n)],['BLOCKS / GAME',avg(a.blk,n)],['+/- / GAME',avg(a.pm,n)],['3PT%',`${fmtMain(a.tpm)} - ${fmtMain(a.tpa)} / ${pct(a.tpm,a.tpa)}`]];
  document.getElementById('statsGrid').innerHTML=totals.map((x,i)=>card(x[0],x[1])+(right[i]?card(right[i][0],right[i][1]):'')).join('');
+ const highEl=document.getElementById('careerHighs');
+ if(highEl){
+  const careerGames=(Array.isArray(data.games)?data.games:[]).map((g,i)=>({g,i})).filter(({g})=>g&&countsTowardCareerStats(g));
+  highEl.innerHTML=[['PTS','pts'],['REB','reb'],['AST','ast'],['STL','stl'],['BLK','blk']].map(([label,key])=>{
+   let best=null;
+   careerGames.forEach(x=>{const v=num(x.g,key);if(!best||v>best.v||(v===best.v&&(parseDateValue(x.g.date)?.key||'9999')<(parseDateValue(best.g.date)?.key||'9999')))best={...x,v};});
+   if(!best)return `<div class="stat-card"><div class="stat-label">${label}</div><div class="stat-value">0</div><div class="career-high-sub">—</div></div>`;
+   return `<div class="stat-card" onclick="openGameModal(${best.i})" title="Tap to open that game"><div class="stat-label">${label}</div><div class="stat-value">${best.v}</div><div class="career-high-sub">vs ${esc(best.g.opponent||'')}<br>${esc(best.g.date||'')}</div></div>`;
+  }).join('');
+ }
  const dg=document.getElementById('doubleGrid');dg.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';dg.innerHTML=card('FT%',`${fmtMain(a.ftm)} - ${fmtMain(a.fta)} / ${pct(a.ftm,a.fta)}`)+card('DOUBLE-DOUBLES',fmtMain(a.dd))+card('TRIPLE-DOUBLES',fmtMain(a.td));
  document.getElementById('ovrDisplay').textContent=data.ovr??80;
 }
