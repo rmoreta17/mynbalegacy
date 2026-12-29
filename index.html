@@ -337,6 +337,7 @@ header{background-image:linear-gradient(135deg,rgba(0,0,0,1),rgba(0,0,0,.31) 45%
  <h2 class="career-highs-title">Career Highs</h2>
  <div class="career-highs" id="careerHighs"></div>
  <div class="stats-divider"></div>
+ <h2 class="career-highs-title">Records</h2>
  <div class="record-grid" id="recordGrid"></div>
  <div class="form-actions dashboard-log-action"><button class="action" type="button" id="openGameLog">＋ Log a Game</button></div>
  <p class="small">Statistics are calculated from the game log entries saved in this browser. Add each game in the Game Log tab to keep your archive current.</p>
@@ -1703,6 +1704,13 @@ document.getElementById('importData').addEventListener('change',e=>{const file=e
 function parseSearchQuery(q){
  q=(q||'').trim().toLowerCase();
  if(!q)return null;
+ // Career-high list: "career high pts", "career highs rebounds",
+ // "highest assists" -> games sorted highest to lowest in that stat.
+ const highMatch=q.match(/^(?:career\s+highs?|highest|most)\s+(?:in\s+)?(points?|pts|rebounds?|reb|assists?|ast|steals?|stl|blocks?|blk|threes|3s|3pm|minutes?|min)(?:\s+games?)?$/);
+ if(highMatch){
+  const map={point:'pts',points:'pts',pts:'pts',rebound:'reb',rebounds:'reb',reb:'reb',assist:'ast',assists:'ast',ast:'ast',steal:'stl',steals:'stl',stl:'stl',block:'blk',blocks:'blk',blk:'blk',threes:'tpm','3s':'tpm','3pm':'tpm',minute:'min',minutes:'min',min:'min'};
+  return {type:'highsort',stat:map[highMatch[1]]};
+ }
  let ordinal=/\d(?:st|nd|rd|th)?\s*-\s*(?:[a-z]+\s+)?\d|\b(?:to|through|thru)\b|\b(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+\d/.test(q)?null:q.match(/(?:games?\s+played\s+on\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)(?:\s+day)?/);
  if(ordinal)return {type:'day',day:ordinal[1].padStart(2,'0')};
  let m=q.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
@@ -1846,6 +1854,7 @@ function normalizedDateParts(value){
 }
 function gameMatches(g,p){
  if(!p)return true;
+ if(p.type==='highsort')return countsTowardCareerStats(g);
  const d=normalizedDateParts(g.date);
  if(p.type==='date')return !!d&&d.month===p.month&&d.day===p.day&&d.year===p.year;
  if(p.type==='daterange'){if(!d||!d.year)return false;const key=d.year+d.month+d.day;return key>=p.from&&key<=p.to;}
@@ -1890,7 +1899,13 @@ function runSearch(){
  const q=document.getElementById('searchQuery').value;
  if(goToMilestoneByName(q))return;
  const parsed=parseSearchQuery(q);
- const matches=data.games.filter(g=>gameMatches(g,parsed)).sort((a,b)=>{const da=parseDateValue(a.date),db=parseDateValue(b.date);const ka=da?da.key:'',kb=db?db.key:'';return kb.localeCompare(ka)||(Number(b.game)||0)-(Number(a.game)||0)||data.games.indexOf(b)-data.games.indexOf(a);});
+ const matches=data.games.filter(g=>gameMatches(g,parsed)).sort((a,b)=>{
+  if(parsed&&parsed.type==='highsort'){
+   const diff=num(b,parsed.stat)-num(a,parsed.stat);
+   if(diff)return diff;
+  }
+  const da=parseDateValue(a.date),db=parseDateValue(b.date);const ka=da?da.key:'',kb=db?db.key:'';return kb.localeCompare(ka)||(Number(b.game)||0)-(Number(a.game)||0)||data.games.indexOf(b)-data.games.indexOf(a);
+ });
  const explicitNonCareer=/nba cup finals|play[-\s]?in/.test(q.trim().toLowerCase());
  const totalsMatches=explicitNonCareer?matches.filter(g=>!countsTowardCareerStats(g)):matches.filter(countsTowardCareerStats);
  const excludedFromTotals=matches.length-totalsMatches.length;
