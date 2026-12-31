@@ -196,7 +196,7 @@ header::before{background:linear-gradient(0deg,rgba(0,0,0,.18),transparent 55%);
 .career-highs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .career-highs .stat-card{min-height:96px;padding:12px 8px;text-align:center;align-items:center;cursor:pointer}
 .career-highs .stat-value{font-size:clamp(24px,5vw,40px)}
-.career-high-sub{font-size:10px;color:#9aa4ae;line-height:1.35;margin-top:4px;overflow-wrap:anywhere}
+.career-high-sub{font-size:10px;color:#9aa4ae;line-height:1.35;margin-top:4px;overflow-wrap:normal;word-break:normal;hyphens:none;-webkit-hyphens:none}
 .stats-divider{height:3px;background:#4a5158;border-radius:999px;margin:20px 0 6px}
 .boxscore-wrap{overflow:auto;max-height:455px;scrollbar-width:thin;scrollbar-color:#4a5158 #15181b;-webkit-overflow-scrolling:touch}
 .boxscore-wrap::-webkit-scrollbar{width:8px;height:8px}
@@ -298,6 +298,18 @@ header{background-image:linear-gradient(135deg,rgba(0,0,0,1),rgba(0,0,0,.31) 45%
 
 #photoCaptionText{margin:14px 2px 4px;font-size:16px;line-height:1.45;cursor:pointer}
 #photoCaptionText:empty{display:none}
+
+/* Custom opponent picker (iOS native picker hyphenates Timberwolves) */
+.opp-picker-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:70;display:none;align-items:flex-end}
+.opp-picker-overlay.open{display:flex}
+.opp-picker-sheet{background:#15181b;width:100%;max-height:72vh;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.opp-picker-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.opp-picker-title{font-weight:800;font-size:17px}
+.opp-picker-bar button{background:none;border:0;color:#8ab4ff;font-size:16px;padding:6px}
+.opp-picker-list{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.opp-picker-item{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #262b30;color:#fff;font-size:17px;padding:13px 8px;hyphens:none;-webkit-hyphens:none}
+.opp-picker-item.selected{color:#35d461;font-weight:800}
+.opp-picker-head{color:#9aa4ae;font-size:12px;letter-spacing:1px;text-transform:uppercase;padding:14px 8px 4px}
 </style>
 </head>
 <body>
@@ -356,7 +368,7 @@ header{background-image:linear-gradient(135deg,rgba(0,0,0,1),rgba(0,0,0,.31) 45%
     <label>Season<select name="season" required><option value="2027-28 (S1)">2027-28 (S1)</option><option value="2028-29 (S2)">2028-29 (S2)</option><option value="2029-30 (S3)">2029-30 (S3)</option><option value="2030-31 (S4)">2030-31 (S4)</option><option value="2031-32 (S5)">2031-32 (S5)</option><option value="2032-33 (S6)">2032-33 (S6)</option><option value="2033-34 (S7)">2033-34 (S7)</option><option value="2034-35 (S8)">2034-35 (S8)</option><option value="2035-36 (S9)">2035-36 (S9)</option><option value="2036-37 (S10)">2036-37 (S10)</option><option value="2037-38 (S11)">2037-38 (S11)</option><option value="2038-39 (S12)">2038-39 (S12)</option><option value="2039-40 (S13)">2039-40 (S13)</option><option value="2040-41 (S14)">2040-41 (S14)</option><option value="2041-42 (S15)">2041-42 (S15)</option><option value="2042-43 (S16)">2042-43 (S16)</option><option value="2043-44 (S17)">2043-44 (S17)</option><option value="2044-45 (S18)">2044-45 (S18)</option><option value="2045-46 (S19)">2045-46 (S19)</option><option value="2046-47 (S20)">2046-47 (S20)</option><option value="2047-48 (S21)">2047-48 (S21)</option><option value="2048-49 (S22)">2048-49 (S22)</option><option value="2049-50 (S23)">2049-50 (S23)</option><option value="2050-51 (S24)">2050-51 (S24)</option><option value="2051-52 (S25)">2051-52 (S25)</option></select></label>
     <label>Game #<input name="game" type="number" inputmode="numeric" pattern="[0-9]*" min="1" required></label>
     <label>Game Type<select name="gameType"><option>Regular Season</option><option>NBA Cup</option><option>NBA Cup Finals</option><option>All-Star</option><option>Play-In</option><option>East First Round</option><option>East Semi Finals</option><option>East Conference Finals</option><option>NBA Finals</option><option>Olympic Games</option></select></label>
-    <label>Opponent<select name="opponent" required><option value="" disabled selected>Select opponent</option><option>Philadelphia 76ers</option><option>Milwaukee Bucks</option><option>Chicago Bulls</option><option>Cleveland Cavaliers</option><option>Boston Celtics</option><option>LA Clippers</option><option>Memphis Grizzlies</option><option>Atlanta Hawks</option><option>Miami Heat</option><option>Charlotte Hornets</option><option>Utah Jazz</option><option>Sacramento Kings</option><option>New York Knicks</option><option>Los Angeles Lakers</option><option>Orlando Magic</option><option>Dallas Mavericks</option><option>Brooklyn Nets</option><option>Denver Nuggets</option><option>Indiana Pacers</option><option>New Orleans Pelicans</option><option>Detroit Pistons</option><option>Toronto Raptors</option><option>Houston Rockets</option><option>San Antonio Spurs</option><option>Phoenix Suns</option><option>Oklahoma City Thunder</option><option>Minnesota Timberwolves</option><option>Portland Trail Blazers</option><option>Golden State Warriors</option><option>Washington Wizards</option><option disabled>──────── All-Star Teams ────────</option><option>East All-Stars</option><option>West All-Stars</option><option disabled>──────── International Teams ────────</option><option>Australia</option><option>Brazil</option><option>Canada</option><option>France</option><option>Germany</option><option>Greece</option><option>Philippines</option><option>Puerto Rico</option><option>Slovenia</option><option>Spain</option><option>South Sudan</option><option>USA</option><option>World</option></select></label>
+    <label>Opponent<select name="opponent" required><option value="" disabled selected>Select opponent</option><option>Philadelphia 76ers</option><option>Milwaukee Bucks</option><option>Chicago Bulls</option><option>Cleveland Cavaliers</option><option>Boston Celtics</option><option>Los Angeles Clippers</option><option>Memphis Grizzlies</option><option>Atlanta Hawks</option><option>Miami Heat</option><option>Charlotte Hornets</option><option>Utah Jazz</option><option>Sacramento Kings</option><option>New York Knicks</option><option>Los Angeles Lakers</option><option>Orlando Magic</option><option>Dallas Mavericks</option><option>Brooklyn Nets</option><option>Denver Nuggets</option><option>Indiana Pacers</option><option>New Orleans Pelicans</option><option>Detroit Pistons</option><option>Toronto Raptors</option><option>Houston Rockets</option><option>San Antonio Spurs</option><option>Phoenix Suns</option><option>Oklahoma City Thunder</option><option>Minnesota Timberwolves</option><option>Portland Trail Blazers</option><option>Golden State Warriors</option><option>Washington Wizards</option><option disabled>──────── All-Star Teams ────────</option><option>East All-Stars</option><option>West All-Stars</option><option disabled>──────── International Teams ────────</option><option>Australia</option><option>Brazil</option><option>Canada</option><option>France</option><option>Germany</option><option>Greece</option><option>Philippines</option><option>Puerto Rico</option><option>Slovenia</option><option>Spain</option><option>South Sudan</option><option>USA</option><option>World</option></select></label>
     <label>Result<select name="result"><option value="">Select result</option><option value="W">Win</option><option value="L">Loss</option></select></label>
     <label>Team Score<input name="teamScore" type="number" inputmode="numeric" pattern="[0-9]*" min="0"></label>
     <label>Opponent Score<input name="oppScore" type="number" inputmode="numeric" pattern="[0-9]*" min="0"></label>
@@ -392,13 +404,13 @@ header{background-image:linear-gradient(135deg,rgba(0,0,0,1),rgba(0,0,0,.31) 45%
 <section id="milestones" class="hidden">
  <div class="section-head"><h2>Milestones &amp; Records</h2></div>
  <div class="panel"><form id="milestoneForm"><div class="form-grid">
-  <label>Milestone / Record<input name="achievement" required></label><label>Date<input name="date" type="text" readonly required></label><label>Opponent<select name="opponent"><option value="" disabled selected>Select opponent</option><option>Philadelphia 76ers</option><option>Milwaukee Bucks</option><option>Chicago Bulls</option><option>Cleveland Cavaliers</option><option>Boston Celtics</option><option>LA Clippers</option><option>Memphis Grizzlies</option><option>Atlanta Hawks</option><option>Miami Heat</option><option>Charlotte Hornets</option><option>Utah Jazz</option><option>Sacramento Kings</option><option>New York Knicks</option><option>Los Angeles Lakers</option><option>Orlando Magic</option><option>Dallas Mavericks</option><option>Brooklyn Nets</option><option>Denver Nuggets</option><option>Indiana Pacers</option><option>New Orleans Pelicans</option><option>Detroit Pistons</option><option>Toronto Raptors</option><option>Houston Rockets</option><option>San Antonio Spurs</option><option>Phoenix Suns</option><option>Oklahoma City Thunder</option><option>Minnesota Timberwolves</option><option>Portland Trail Blazers</option><option>Golden State Warriors</option><option>Washington Wizards</option><option disabled>──────── All-Star Teams ────────</option><option>East All-Stars</option><option>West All-Stars</option><option disabled>──────── International Teams ────────</option><option>Australia</option><option>Brazil</option><option>Canada</option><option>France</option><option>Germany</option><option>Greece</option><option>Philippines</option><option>Puerto Rico</option><option>Slovenia</option><option>Spain</option><option>South Sudan</option><option>USA</option><option>World</option></select></label>
+  <label>Milestone / Record<input name="achievement" required></label><label>Date<input name="date" type="text" readonly required></label><label>Opponent<select name="opponent"><option value="" disabled selected>Select opponent</option><option>Philadelphia 76ers</option><option>Milwaukee Bucks</option><option>Chicago Bulls</option><option>Cleveland Cavaliers</option><option>Boston Celtics</option><option>Los Angeles Clippers</option><option>Memphis Grizzlies</option><option>Atlanta Hawks</option><option>Miami Heat</option><option>Charlotte Hornets</option><option>Utah Jazz</option><option>Sacramento Kings</option><option>New York Knicks</option><option>Los Angeles Lakers</option><option>Orlando Magic</option><option>Dallas Mavericks</option><option>Brooklyn Nets</option><option>Denver Nuggets</option><option>Indiana Pacers</option><option>New Orleans Pelicans</option><option>Detroit Pistons</option><option>Toronto Raptors</option><option>Houston Rockets</option><option>San Antonio Spurs</option><option>Phoenix Suns</option><option>Oklahoma City Thunder</option><option>Minnesota Timberwolves</option><option>Portland Trail Blazers</option><option>Golden State Warriors</option><option>Washington Wizards</option><option disabled>──────── All-Star Teams ────────</option><option>East All-Stars</option><option>West All-Stars</option><option disabled>──────── International Teams ────────</option><option>Australia</option><option>Brazil</option><option>Canada</option><option>France</option><option>Germany</option><option>Greece</option><option>Philippines</option><option>Puerto Rico</option><option>Slovenia</option><option>Spain</option><option>South Sudan</option><option>USA</option><option>World</option></select></label>
  </div><div class="form-actions"><button class="action" id="milestoneSubmit">Add Milestone</button><button class="secondary" type="button" id="cancelEditMilestone" style="display:none">Cancel Edit</button><button class="secondary" type="button" id="refillLastMilestone">Refill Last Milestone</button></div></form></div><div id="milestoneList" class="item-list"></div>
 </section>
 <section id="playoffs" class="hidden">
  <div class="section-head"><h2>Playoff History</h2><select id="playoffSeasonFilter" aria-label="Select playoff season"></select></div>
  <div class="panel"><form id="playoffForm"><div class="form-grid">
-  <label>Season<select name="season" required><option value="2027-28 (S1)">2027-28 (S1)</option><option value="2028-29 (S2)">2028-29 (S2)</option><option value="2029-30 (S3)">2029-30 (S3)</option><option value="2030-31 (S4)">2030-31 (S4)</option><option value="2031-32 (S5)">2031-32 (S5)</option><option value="2032-33 (S6)">2032-33 (S6)</option><option value="2033-34 (S7)">2033-34 (S7)</option><option value="2034-35 (S8)">2034-35 (S8)</option><option value="2035-36 (S9)">2035-36 (S9)</option><option value="2036-37 (S10)">2036-37 (S10)</option><option value="2037-38 (S11)">2037-38 (S11)</option><option value="2038-39 (S12)">2038-39 (S12)</option><option value="2039-40 (S13)">2039-40 (S13)</option><option value="2040-41 (S14)">2040-41 (S14)</option><option value="2041-42 (S15)">2041-42 (S15)</option><option value="2042-43 (S16)">2042-43 (S16)</option><option value="2043-44 (S17)">2043-44 (S17)</option><option value="2044-45 (S18)">2044-45 (S18)</option><option value="2045-46 (S19)">2045-46 (S19)</option><option value="2046-47 (S20)">2046-47 (S20)</option><option value="2047-48 (S21)">2047-48 (S21)</option><option value="2048-49 (S22)">2048-49 (S22)</option><option value="2049-50 (S23)">2049-50 (S23)</option><option value="2050-51 (S24)">2050-51 (S24)</option><option value="2051-52 (S25)">2051-52 (S25)</option></select></label><label>Round<select name="round" required><option>East First Round</option><option>East Semi Finals</option><option>East Conference Finals</option><option>NBA Finals</option><option>Olympic Games</option></select></label><label>Opponent<select name="opponent" required><option value="" disabled selected>Select opponent</option><option>Philadelphia 76ers</option><option>Milwaukee Bucks</option><option>Chicago Bulls</option><option>Cleveland Cavaliers</option><option>Boston Celtics</option><option>LA Clippers</option><option>Memphis Grizzlies</option><option>Atlanta Hawks</option><option>Miami Heat</option><option>Charlotte Hornets</option><option>Utah Jazz</option><option>Sacramento Kings</option><option>New York Knicks</option><option>Los Angeles Lakers</option><option>Orlando Magic</option><option>Dallas Mavericks</option><option>Brooklyn Nets</option><option>Denver Nuggets</option><option>Indiana Pacers</option><option>New Orleans Pelicans</option><option>Detroit Pistons</option><option>Toronto Raptors</option><option>Houston Rockets</option><option>San Antonio Spurs</option><option>Phoenix Suns</option><option>Oklahoma City Thunder</option><option>Minnesota Timberwolves</option><option>Portland Trail Blazers</option><option>Golden State Warriors</option><option>Washington Wizards</option><option disabled>──────── International Teams ────────</option><option>Australia</option><option>Brazil</option><option>Canada</option><option>France</option><option>Germany</option><option>Greece</option><option>Philippines</option><option>Puerto Rico</option><option>Slovenia</option><option>Spain</option><option>South Sudan</option><option>USA</option><option>World</option></select></label><label>Series Result<input name="result" required></label><label>Outcome<select name="outcome"><option>Advanced</option><option>Eliminated</option><option>Champion</option></select></label>
+  <label>Season<select name="season" required><option value="2027-28 (S1)">2027-28 (S1)</option><option value="2028-29 (S2)">2028-29 (S2)</option><option value="2029-30 (S3)">2029-30 (S3)</option><option value="2030-31 (S4)">2030-31 (S4)</option><option value="2031-32 (S5)">2031-32 (S5)</option><option value="2032-33 (S6)">2032-33 (S6)</option><option value="2033-34 (S7)">2033-34 (S7)</option><option value="2034-35 (S8)">2034-35 (S8)</option><option value="2035-36 (S9)">2035-36 (S9)</option><option value="2036-37 (S10)">2036-37 (S10)</option><option value="2037-38 (S11)">2037-38 (S11)</option><option value="2038-39 (S12)">2038-39 (S12)</option><option value="2039-40 (S13)">2039-40 (S13)</option><option value="2040-41 (S14)">2040-41 (S14)</option><option value="2041-42 (S15)">2041-42 (S15)</option><option value="2042-43 (S16)">2042-43 (S16)</option><option value="2043-44 (S17)">2043-44 (S17)</option><option value="2044-45 (S18)">2044-45 (S18)</option><option value="2045-46 (S19)">2045-46 (S19)</option><option value="2046-47 (S20)">2046-47 (S20)</option><option value="2047-48 (S21)">2047-48 (S21)</option><option value="2048-49 (S22)">2048-49 (S22)</option><option value="2049-50 (S23)">2049-50 (S23)</option><option value="2050-51 (S24)">2050-51 (S24)</option><option value="2051-52 (S25)">2051-52 (S25)</option></select></label><label>Round<select name="round" required><option>East First Round</option><option>East Semi Finals</option><option>East Conference Finals</option><option>NBA Finals</option></select></label><label>Opponent<select name="opponent" required><option value="" disabled selected>Select opponent</option><option>Philadelphia 76ers</option><option>Milwaukee Bucks</option><option>Chicago Bulls</option><option>Cleveland Cavaliers</option><option>Boston Celtics</option><option>Los Angeles Clippers</option><option>Memphis Grizzlies</option><option>Atlanta Hawks</option><option>Miami Heat</option><option>Charlotte Hornets</option><option>Utah Jazz</option><option>Sacramento Kings</option><option>New York Knicks</option><option>Los Angeles Lakers</option><option>Orlando Magic</option><option>Dallas Mavericks</option><option>Brooklyn Nets</option><option>Denver Nuggets</option><option>Indiana Pacers</option><option>New Orleans Pelicans</option><option>Detroit Pistons</option><option>Toronto Raptors</option><option>Houston Rockets</option><option>San Antonio Spurs</option><option>Phoenix Suns</option><option>Oklahoma City Thunder</option><option>Minnesota Timberwolves</option><option>Portland Trail Blazers</option><option>Golden State Warriors</option><option>Washington Wizards</option><option disabled>──────── International Teams ────────</option><option>Australia</option><option>Brazil</option><option>Canada</option><option>France</option><option>Germany</option><option>Greece</option><option>Philippines</option><option>Puerto Rico</option><option>Slovenia</option><option>Spain</option><option>South Sudan</option><option>USA</option><option>World</option></select></label><label>Series Result<input name="result" required></label><label>Outcome<select name="outcome"><option>Advanced</option><option>Eliminated</option><option>Champion</option></select></label>
  </div><div class="form-actions"><button class="action" id="playoffSubmit">Save Series</button><button class="secondary" type="button" id="cancelEditPlayoff" style="display:none">Cancel Edit</button><button class="secondary" type="button" id="refillLastPlayoff">Refill Last Series</button></div></form></div><div id="playoffList" class="item-list"></div>
 </section>
 <section id="photos" class="hidden">
@@ -443,7 +455,7 @@ header{background-image:linear-gradient(135deg,rgba(0,0,0,1),rgba(0,0,0,.31) 45%
 const KEY='rafaelMoretaMyNBACareerArchiveV1';
 let data={games:[],awards:[],playoffs:[],records:[],ovr:80};
 let gameLogSeriesFilter=null;
-function load(){try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&typeof saved==='object')data={...data,...saved}}catch(e){};['games','awards','playoffs','records'].forEach(k=>{if(!Array.isArray(data[k]))data[k]=[]});data.games=data.games.map(g=>({...g,gameType:normalizeGameType(g.gameType||g.phase||'Regular Season'),pf:Number(g.pf||0)}));data.awards=data.awards.map(x=>({...x,award:normalizeAwardName(x.award)}));if(!Number.isFinite(Number(data.ovr)))data.ovr=80;if(!data.ovrBanner80){if(Number(data.ovr)===79)data.ovr=80;data.ovrBanner80=true}}
+function load(){try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&typeof saved==='object')data={...data,...saved}}catch(e){};['games','awards','playoffs','records'].forEach(k=>{if(!Array.isArray(data[k]))data[k]=[]});data.games=data.games.map(g=>({...g,opponent:g.opponent==='LA Clippers'?'Los Angeles Clippers':g.opponent,gameType:normalizeGameType(g.gameType||g.phase||'Regular Season'),pf:Number(g.pf||0)}));['records','playoffs'].forEach(k=>data[k]=data[k].map(x=>({...x,opponent:x.opponent==='LA Clippers'?'Los Angeles Clippers':x.opponent})));data.awards=data.awards.map(x=>({...x,award:normalizeAwardName(x.award)}));if(!Number.isFinite(Number(data.ovr)))data.ovr=80;if(!data.ovrBanner80){if(Number(data.ovr)===79)data.ovr=80;data.ovrBanner80=true}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(err){alert('Your browser could not save this archive. Please export a backup before closing this page.');return false}}
 const num=(g,k)=>Number(g[k]||0);
 function aggregate(games){
@@ -486,7 +498,7 @@ function renderDashboard(){
    let best=null;
    careerGames.forEach(x=>{const v=num(x.g,key);if(!best||v>best.v||(v===best.v&&(parseDateValue(x.g.date)?.key||'9999')<(parseDateValue(best.g.date)?.key||'9999')))best={...x,v};});
    if(!best)return `<div class="stat-card"><div class="stat-label">${label}</div><div class="stat-value">0</div><div class="career-high-sub">—</div></div>`;
-   return `<div class="stat-card" onclick="openGameModal(${best.i})" title="Tap to open that game"><div class="stat-label">${label}</div><div class="stat-value">${best.v}</div><div class="career-high-sub">vs ${esc(best.g.opponent||'')}<br>${esc(best.g.date||'')}</div></div>`;
+   return `<div class="stat-card" onclick="openGameModal(${best.i})" title="Tap to open that game"><div class="stat-label">${label}</div><div class="stat-value">${best.v}</div><div class="career-high-sub">vs ${teamNameHtml(best.g.opponent||'')}${esc(best.g.date||'')}</div></div>`;
   }).join('');
  }
  const dg=document.getElementById('doubleGrid');dg.style.gridTemplateColumns='repeat(3,minmax(0,1fr))';dg.innerHTML=card('FT%',`${fmtMain(a.ftm)} - ${fmtMain(a.fta)} / ${pct(a.ftm,a.fta)}`)+card('DOUBLE-DOUBLES',fmtMain(a.dd))+card('TRIPLE-DOUBLES',fmtMain(a.td));
@@ -495,7 +507,7 @@ function renderDashboard(){
 function teamNameHtml(name){
  // City on top, team name underneath: Miami / Heat,
  // Oklahoma City / Thunder, Portland / Trail Blazers.
- const display=String(name||'').trim()==='LA Clippers'?'Los Angeles Clippers':name;
+ const display=String(name||'').trim()==='Los Angeles Clippers'?'Los Angeles Clippers':name;
  const words=String(display||'').trim().split(/\s+/).filter(Boolean);
  if(words.length<2)return esc(name);
  const twoWordCities=['Oklahoma City','Golden State','Los Angeles','New York','San Antonio','New Orleans'];
@@ -840,7 +852,7 @@ document.getElementById('refillLastGame').addEventListener('click',()=>{
 
 });
 
-const SCAN_TEAMS=['Philadelphia 76ers','Milwaukee Bucks','Chicago Bulls','Cleveland Cavaliers','Boston Celtics','LA Clippers','Memphis Grizzlies','Atlanta Hawks','Miami Heat','Charlotte Hornets','Utah Jazz','Sacramento Kings','New York Knicks','Los Angeles Lakers','Orlando Magic','Dallas Mavericks','Brooklyn Nets','Denver Nuggets','Indiana Pacers','New Orleans Pelicans','Detroit Pistons','Toronto Raptors','Houston Rockets','San Antonio Spurs','Phoenix Suns','Oklahoma City Thunder','Minnesota Timberwolves','Portland Trail Blazers','Golden State Warriors','Washington Wizards','East All-Stars','West All-Stars','Australia','Brazil','Canada','France','Germany','Greece','Philippines','Puerto Rico','Slovenia','Spain','South Sudan','USA','World'];
+const SCAN_TEAMS=['Philadelphia 76ers','Milwaukee Bucks','Chicago Bulls','Cleveland Cavaliers','Boston Celtics','Los Angeles Clippers','Memphis Grizzlies','Atlanta Hawks','Miami Heat','Charlotte Hornets','Utah Jazz','Sacramento Kings','New York Knicks','Los Angeles Lakers','Orlando Magic','Dallas Mavericks','Brooklyn Nets','Denver Nuggets','Indiana Pacers','New Orleans Pelicans','Detroit Pistons','Toronto Raptors','Houston Rockets','San Antonio Spurs','Phoenix Suns','Oklahoma City Thunder','Minnesota Timberwolves','Portland Trail Blazers','Golden State Warriors','Washington Wizards','East All-Stars','West All-Stars','Australia','Brazil','Canada','France','Germany','Greece','Philippines','Puerto Rico','Slovenia','Spain','South Sudan','USA','World'];
 function parseBoxScoreText(text){
  const clean=String(text||'').replace(/[|]/g,' ').replace(/[–—]/g,'-').replace(/(\d)\.(\d)/g,'$1-$2');
  const result={};
@@ -1298,7 +1310,7 @@ function cropYellowRow(img,band){
 const TEAM_LOGO_COLORS={
 'Philadelphia 76ers':{blue:.55,red:.45},'Milwaukee Bucks':{green:.8,gold:.2},
 'Chicago Bulls':{red:.65,black:.35},'Cleveland Cavaliers':{red:.6,gold:.4},
-'Boston Celtics':{green:.85,white:.15},'LA Clippers':{red:.5,blue:.5},
+'Boston Celtics':{green:.85,white:.15},'Los Angeles Clippers':{red:.5,blue:.5},
 'Memphis Grizzlies':{blue:.6,teal:.25,gold:.15},'Atlanta Hawks':{red:.55,gold:.3,black:.15},
 'Miami Heat':{pink:.45,red:.2,orange:.2,gold:.15},'Charlotte Hornets':{teal:.6,purple:.4},
 'Utah Jazz':{gold:.35,black:.45,white:.2},'Sacramento Kings':{purple:.75,gray:.25},
@@ -2096,6 +2108,56 @@ document.getElementById('photoCaptionText')?.addEventListener('click',()=>{const
 document.getElementById('photoSaveCaption')?.addEventListener('click',async()=>{const x=careerPhotos.find(p=>p.id===openPhotoId);if(!x)return;x.caption=document.getElementById('photoCaption').value.trim();try{await photoStore('readwrite',st=>st.put(x));}catch(e){}renderPhotos();closePhoto();});
 document.getElementById('photoDelete')?.addEventListener('click',function(){confirmDelete(this,async()=>{const id=openPhotoId;try{await photoStore('readwrite',st=>st.delete(id));}catch(e){}careerPhotos=careerPhotos.filter(p=>p.id!==id);renderPhotos();closePhoto();});});
 loadPhotos();
+
+// Custom dropdown picker: replaces Apple's native select picker for
+// every dropdown (it hyphenates "Minnesota Timber-wolves").
+(function(){
+ function init(){
+ const overlay=document.getElementById('oppPickerOverlay');
+ const list=document.getElementById('oppPickerList');
+ let activeSelect=null;
+ function close(){overlay.classList.remove('open');activeSelect=null;}
+ document.getElementById('oppPickerCancel').addEventListener('click',close);
+ overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
+ function open(sel){
+  activeSelect=sel;
+  const label=sel.closest('label');
+  const labelText=label?[...label.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent.trim()).filter(Boolean)[0]:'';
+  overlay.querySelector('.opp-picker-title').textContent=labelText||sel.getAttribute('aria-label')||'Select';
+  list.innerHTML='';
+  [...sel.options].forEach(opt=>{
+   if(opt.disabled){
+    if(opt.value===''||/^Select\b/.test(opt.textContent.trim()))return;
+    const head=document.createElement('div');
+    head.className='opp-picker-head';
+    head.textContent=opt.textContent.replace(/─/g,'').trim();
+    list.appendChild(head);
+    return;
+   }
+   const btn=document.createElement('button');
+   btn.type='button';
+   btn.className='opp-picker-item'+(sel.value===opt.value?' selected':'');
+   btn.textContent=opt.textContent;
+   btn.addEventListener('click',()=>{
+    sel.value=opt.value;
+    sel.dispatchEvent(new Event('change',{bubbles:true}));
+    sel.dispatchEvent(new Event('input',{bubbles:true}));
+    close();
+   });
+   list.appendChild(btn);
+  });
+  overlay.classList.add('open');
+  const selected=list.querySelector('.selected');
+  if(selected)selected.scrollIntoView({block:'center'});
+ }
+ document.querySelectorAll('select').forEach(sel=>{
+  sel.addEventListener('pointerdown',e=>{e.preventDefault();sel.blur();open(sel);});
+  sel.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(sel);}});
+ });
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
 </script>
+<div class="opp-picker-overlay" id="oppPickerOverlay"><div class="opp-picker-sheet"><div class="opp-picker-bar"><span class="opp-picker-title">Opponent</span><button type="button" id="oppPickerCancel">Cancel</button></div><div class="opp-picker-list" id="oppPickerList"></div></div></div>
 </body>
 </html>
